@@ -1,0 +1,101 @@
+.pass-page { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.pass-loading, .pass-soon { color: var(--text); font-size: 14px; }
+.pass-soon { padding: 24px 0; text-align: center; }
+.pass-error { margin: 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: #fff2f0; color: #8e1d16; font-size: 13px; }
+.pass-back { display: inline-flex; align-items: center; gap: 4px; width: max-content; border: 0; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; padding: 0; min-height: 32px; }
+.pass-back:hover { color: var(--brand-blue); }
+
+.pass-heading { display: flex; flex-direction: column; gap: 4px; }
+.pass-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--brand-blue); }
+.pass-heading h1 { margin: 0; font-family: var(--heading); font-weight: 800; font-size: 30px; }
+
+.pass-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--code-bg); border-radius: 10px; padding: 4px; gap: 4px; }
+.pass-tabs button { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; }
+.pass-tabs button.is-active { background: #fff; color: var(--brand-blue); box-shadow: 0 1px 3px rgba(23, 27, 37, 0.12); }
+
+.pass-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.pass-stats div { padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; }
+.pass-stats div + div { border-left: 1px solid var(--border); }
+.pass-stats strong { font-family: var(--heading); font-weight: 800; font-size: 34px; line-height: 1; color: var(--text-h); }
+.pass-stats strong.pass-stats-blue { color: var(--brand-blue); }
+.pass-stats span { font-size: 12px; color: var(--text); }
+
+.pass-tours { background: var(--text-h); color: #fff; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.pass-tours-head { display: flex; flex-direction: column; gap: 2px; }
+.pass-tours-title { font-family: var(--heading); font-size: 16px; font-weight: 800; letter-spacing: 0.08em; color: #ff8c7d; }
+.pass-tours-sub { font-size: 13.5px; font-weight: 600; color: #c7ccd6; }
+.pass-tours-sub b { color: #fff; }
+.pass-tours-strip { display: flex; gap: 4px; }
+.pass-tours-pill { flex: 1; min-width: 20px; height: 22px; border-radius: 4px; color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.pass-tours-pill.is-V { background: var(--success); }
+.pass-tours-pill.is-E { background: #626b7b; }
+.pass-tours-pill.is-D { background: var(--danger); }
+.pass-tours-balance { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #c7ccd6; flex-wrap: wrap; }
+.pass-tours-balance b { color: #fff; }
+
+.pass-section-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.pass-section-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.pass-section-head span { font-size: 13px; color: var(--text); }
+
+.pass-stamp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; }
+.pass-stamp { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; cursor: pointer; padding: 0; }
+.pass-stamp-seal { position: relative; width: 100px; height: 100px; max-width: 100%; border-radius: 50%; border: 2.5px solid; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-sizing: border-box; padding: 0 10px; text-align: center; }
+.pass-stamp-dash { position: absolute; inset: 5px; border-radius: 50%; border: 1px dashed; }
+.pass-stamp-code { font-size: 8px; font-weight: 700; letter-spacing: 0.14em; }
+.pass-stamp-name { font-family: var(--heading); font-weight: 800; font-size: 12px; line-height: 1.05; text-transform: uppercase; }
+.pass-stamp-date { font-size: 8.5px; font-weight: 700; border: 1px solid; padding: 0 4px; margin-top: 2px; }
+.pass-stamp-city { font-size: 11.5px; color: var(--text); text-align: center; line-height: 1.25; }
+
+.pass-stadium-head { display: flex; flex-direction: column; gap: 3px; }
+.pass-stadium-head h1 { margin: 0; font-family: var(--heading); font-weight: 800; font-size: 28px; }
+.pass-stadium-head span { font-size: 13.5px; color: var(--text); }
+
+.pass-visit { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.pass-visit-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pass-visit-meta { font-size: 12px; font-weight: 700; color: var(--brand-blue); letter-spacing: 0.04em; }
+.pass-visit-away { font-size: 11.5px; font-weight: 700; color: var(--danger); background: #ffece9; padding: 3px 8px; border-radius: 999px; }
+.pass-visit-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.pass-visit-score span { font-weight: 700; font-size: 15px; }
+.pass-visit-score-away { text-align: right; }
+.pass-visit-score strong { font-family: var(--heading); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+.pass-visit-companions { margin: 0; font-size: 13px; color: var(--text); }
+.pass-visit-postal { min-height: 44px; border-radius: 8px; border: 0; background: var(--brand-blue); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+.pass-photos { display: flex; flex-direction: column; gap: 6px; }
+.pass-photos-label { font-size: 12px; font-weight: 600; color: var(--text); }
+.pass-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pass-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 8px; background: #2d4a3e center/cover no-repeat; }
+.pass-photo-filled { position: relative; }
+.pass-photo-cover { position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 700; color: var(--text-h); background: #fff; padding: 2px 6px; border-radius: 999px; }
+.pass-photo-remove { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(23, 27, 37, 0.6); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.pass-photo-empty { aspect-ratio: 4 / 3; border-radius: 8px; border: 1.5px dashed #c9d0dd; background: #f5f7ff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--brand-blue); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.pass-photos-size { font-size: 11px; color: var(--text); }
+.pass-photos-error { font-size: 12px; color: var(--danger); }
+.pass-photos-note { font-size: 11.5px; color: var(--text); line-height: 1.4; }
+
+.pass-postal-filters { display: flex; gap: 6px; }
+.pass-postal-filters button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text-h); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.pass-postal-filters button.is-active { background: var(--text-h); border-color: var(--text-h); color: #fff; }
+.pass-postal-wall { display: flex; flex-direction: column; gap: 14px; }
+.pass-post { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.pass-post-head { display: flex; flex-direction: column; gap: 1px; }
+.pass-post-head strong { font-weight: 700; font-size: 14.5px; }
+.pass-post-head span { font-size: 12px; color: var(--text); }
+.pass-post .pass-thumb { aspect-ratio: 3 / 2; }
+.pass-post-empty { aspect-ratio: 3 / 1; border-radius: 8px; border: 1.5px dashed #c9d0dd; background: #f5f7ff; color: var(--brand-blue); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.pass-post-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pass-post-match { font-weight: 700; font-size: 14px; }
+.pass-post-comp { font-size: 12px; color: var(--text); }
+.pass-post-actions { display: flex; gap: 10px; }
+.pass-post-actions button { border: 0; background: transparent; color: var(--brand-blue); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
+
+.pass-postcard-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(23, 27, 37, 0.7); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.pass-postcard { position: relative; display: flex; flex-direction: column; gap: 12px; max-width: 360px; width: 100%; }
+.pass-postcard img { width: 100%; border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); }
+.pass-postcard-loading { color: #fff; text-align: center; }
+.pass-postcard-close { position: absolute; top: -12px; right: -12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff; color: var(--text-h); display: grid; place-items: center; cursor: pointer; }
+.pass-postcard-actions { display: flex; gap: 8px; }
+.pass-postcard-actions button { flex: 1; min-height: 46px; border-radius: 12px; border: 0; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pass-postcard-save { background: #fff; color: var(--text-h); }
+.pass-postcard-share { background: var(--brand-blue); color: #fff; }
+.pass-postcard-actions button:disabled { opacity: 0.6; cursor: wait; }

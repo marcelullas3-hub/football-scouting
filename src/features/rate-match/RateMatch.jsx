@@ -36,6 +36,7 @@ function RateMatch() {
   const [homePenalties, setHomePenalties] = useState('')
   const [awayPenalties, setAwayPenalties] = useState('')
   const [confirmUnrated, setConfirmUnrated] = useState(false)
+  const [postcardPrompt, setPostcardPrompt] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -45,10 +46,12 @@ function RateMatch() {
     Promise.all([
       supabase.from('v_match_context').select('*').eq('match_id', matchId).maybeSingle(),
       supabase.rpc('get_match_observations', { p_match_id: matchId }),
-    ]).then(([contextResult, observationsResult]) => {
+      supabase.from('user_settings').select('postcard_prompt').maybeSingle(),
+    ]).then(([contextResult, observationsResult, settingsResult]) => {
       if (!active) return
       if (!contextResult.error) setContext(contextResult.data)
       if (!observationsResult.error) setObservations(observationsResult.data || [])
+      if (settingsResult.data) setPostcardPrompt(settingsResult.data.postcard_prompt)
     })
     return () => { active = false }
   }, [matchId])
@@ -96,7 +99,11 @@ function RateMatch() {
       setSaving(false)
       return
     }
-    navigate('/')
+    if (context?.viewing_method === 'in_person' && postcardPrompt) {
+      navigate(`/pasaporte?foto=${matchId}`)
+    } else {
+      navigate('/')
+    }
   }
 
   function confirmUnratedSubmit() {
@@ -164,7 +171,7 @@ function RateMatch() {
       {context?.viewing_method === 'in_person' && (
         <div className="subir-photo" aria-disabled="true">
           <span className="subir-photo-icon"><Camera size={20} /></span>
-          <span className="subir-photo-text"><strong>Fuiste al campo: añade fotos</strong><small>Próximamente · se creará la postal de esta visita</small></span>
+          <span className="subir-photo-text"><strong>Fuiste al campo: añade fotos</strong><small>Al subir el partido podrás añadir hasta 2 fotos y crear la postal</small></span>
           <ChevronRight size={16} className="subir-photo-chevron" />
         </div>
       )}

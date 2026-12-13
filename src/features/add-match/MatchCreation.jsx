@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, CalendarDays } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, CalendarDays } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../shared/supabaseClient'
 import PendingMatchesList from '../pending-match/PendingMatchesList'
@@ -19,6 +19,10 @@ function formatLongDate(iso) {
   return new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(new Date(year, month - 1, day))
 }
 
+function stripCountrySuffix(name) {
+  return (name || '').replace(/\s*[-–]\s*[A-Z]{2,3}$/, '').trim()
+}
+
 function errorMessage(error) {
   if (error?.code === '23505') return 'Ya registraste este partido.'
   if (error?.status === 401) return 'Tu sesión ha caducado. Inicia sesión de nuevo.'
@@ -35,7 +39,8 @@ const VIEWING_OPTIONS = [
 export default function MatchCreation() {
   const navigate = useNavigate()
   const [competitions, setCompetitions] = useState([])
-  const [favoriteTeams, setFavoriteTeams] = useState([])
+  const [topCompetitions, setTopCompetitions] = useState([])
+  const [competitionTeams, setCompetitionTeams] = useState([])
   const [competitionSearch, setCompetitionSearch] = useState('')
   const [competitionSearchOpen, setCompetitionSearchOpen] = useState(false)
   const [competitionId, setCompetitionId] = useState('')
@@ -74,7 +79,6 @@ export default function MatchCreation() {
   const finalSeason = seasonOnlyMode
     ? (seasonChoice === '__custom__' ? customSeason.trim() : seasonChoice)
     : calculatedSeason
-  const favoriteCompetitions = useMemo(() => competitions.filter((item) => item.is_favorite).slice(0, 4), [competitions])
   const filteredCompetitions = useMemo(() => {
     const query = competitionSearch.trim().toLocaleLowerCase()
     const sorted = sortFavoriteOptions(competitions)
@@ -84,22 +88,35 @@ export default function MatchCreation() {
   useEffect(() => {
     let active = true
     async function loadOptions() {
-      const [competitionResult, teamsResult] = await Promise.all([
+      const [competitionResult, topResult] = await Promise.all([
         supabase
           .from('v_competition_options')
           .select('competition_id, canonical_name, available_phases, season_rule, country_id, competition_type, scope, confederation, age_category, gender, allow_reserve_teams, is_favorite, favorite_position')
           .order('canonical_name'),
-        supabase.rpc('get_my_favorite_teams'),
+        supabase.rpc('get_my_top_competitions', { p_limit: 5 }),
       ])
       if (!active) return
       if (competitionResult.error) setError(errorMessage(competitionResult.error))
       else setCompetitions(sortFavoriteOptions(competitionResult.data || []))
-      if (!teamsResult.error) setFavoriteTeams(Array.isArray(teamsResult.data) ? teamsResult.data : [])
+      if (!topResult.error) setTopCompetitions(topResult.data || [])
       setLoadingCompetitions(false)
     }
     loadOptions()
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    if (!competitionId) {
+      setCompetitionTeams([])
+      return undefined
+    }
+    supabase.rpc('get_my_competition_teams', { p_competition_id: competitionId, p_limit: 5 }).then(({ data, error: requestError }) => {
+      if (!active) return
+      if (!requestError) setCompetitionTeams(data || [])
+    })
+    return () => { active = false }
+  }, [competitionId])
 
   useEffect(() => {
     let active = true
@@ -195,6 +212,27 @@ export default function MatchCreation() {
     setError('')
   }
 
+  function chooseTopCompetition(topItem) {
+    const full = competitions.find((item) => item.competition_id === topItem.competition_id)
+    if (full) chooseCompetition(full)
+  }
+
+  function pickCompetitionTeam(team) {
+    const obj = { team_id: team.team_id, canonical_name: team.canonical_name }
+    if (homeTeam?.team_id === team.team_id || awayTeam?.team_id === team.team_id) return
+    if (!homeTeam) { setHomeTeam(obj); setHomeSearch(getDisplayName(obj)) }
+    else if (!awayTeam) { setAwayTeam(obj); setAwaySearch(getDisplayName(obj)) }
+    setError('')
+  }
+
+  function swapTeams() {
+    setHomeTeam(awayTeam)
+    setAwayTeam(homeTeam)
+    setHomeSearch(awaySearch)
+    setAwaySearch(homeSearch)
+    setError('')
+  }
+
   function chooseViewing(method) {
     setViewingMethod(method)
     setIsDelayed(method === 'delayed')
@@ -251,13 +289,7 @@ export default function MatchCreation() {
     }
   }
 
-  function pickFavoriteTeam(side, team) {
-    if (side === 'home') { setHomeTeam(team); setHomeSearch(getDisplayName(team)) }
-    else { setAwayTeam(team); setAwaySearch(getDisplayName(team)) }
-    setError('')
-  }
-
-  const showCompetitionSearch = competitionSearchOpen || (competition && !competition.is_favorite)
+  const showCompetitionSearch = competitionSearchOpen || (competition && !topCompetitions.some((item) => item.competition_id === competitionId))
 
   return (
     <section className="match-create-page">
@@ -267,8 +299,8 @@ export default function MatchCreation() {
         <div className="match-field-group">
           <span className="match-label">COMPETICIÓN</span>
           <div className="match-chips">
-            {favoriteCompetitions.map((item) => (
-              <button key={item.competition_id} type="button" className={`match-chip${competitionId === item.competition_id ? ' is-on' : ''}`} onClick={() => chooseCompetition(item)}>{item.canonical_name}</button>
+            {topCompetitions.map((item) => (
+              <button key={item.competition_id} type="button" className={`match-chip${competitionId === item.competition_id ? ' is-on' : ''}`} onClick={() => chooseTopCompetition(item)}>{stripCountrySuffix(item.canonical_name)}</button>
             ))}
             <button type="button" className="match-chip is-dashed" onClick={() => setCompetitionSearchOpen((open) => !open)}>Otra…</button>
           </div>
@@ -279,13 +311,18 @@ export default function MatchCreation() {
         </div>
 
         <div className="match-teams-card">
-          <EntitySearch label="Local" placeholder={competition ? 'Buscar equipo local' : 'Elige una competición primero'} value={homeSearch} selected={homeTeam} options={homeOptions} loading={loadingHome} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setHomeSearch(value); setHomeTeam(null) }} onSelect={(team) => pickFavoriteTeam('home', team)} />
-          {competition && favoriteTeams.length > 0 && (
-            <div className="match-fav-pills"><span>Tus favoritos:</span>{favoriteTeams.map((team) => <button type="button" key={team.team_id} onClick={() => pickFavoriteTeam('home', team)}>{getDisplayName(team)}</button>)}</div>
-          )}
-          <EntitySearch label="Visitante" placeholder={competition ? 'Buscar equipo visitante' : 'Elige una competición primero'} value={awaySearch} selected={awayTeam} options={awayOptions} loading={loadingAway} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setAwaySearch(value); setAwayTeam(null) }} onSelect={(team) => pickFavoriteTeam('away', team)} />
-          {competition && favoriteTeams.length > 0 && (
-            <div className="match-fav-pills"><span>Tus favoritos:</span>{favoriteTeams.map((team) => <button type="button" key={team.team_id} onClick={() => pickFavoriteTeam('away', team)}>{getDisplayName(team)}</button>)}</div>
+          <EntitySearch label="Local" placeholder={competition ? 'Buscar equipo local' : 'Elige una competición primero'} value={homeSearch} selected={homeTeam} options={homeOptions} loading={loadingHome} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setHomeSearch(value); setHomeTeam(null) }} onSelect={(team) => { setHomeTeam(team); setHomeSearch(getDisplayName(team)) }} />
+          <div className="match-swap-row">
+            <button type="button" className="match-swap" aria-label="Intercambiar local y visitante" onClick={swapTeams}><ArrowUpDown size={17} /></button>
+          </div>
+          <EntitySearch label="Visitante" placeholder={competition ? 'Buscar equipo visitante' : 'Elige una competición primero'} value={awaySearch} selected={awayTeam} options={awayOptions} loading={loadingAway} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setAwaySearch(value); setAwayTeam(null) }} onSelect={(team) => { setAwayTeam(team); setAwaySearch(getDisplayName(team)) }} />
+          {competition && competitionTeams.length > 0 && (
+            <div className="match-team-chips">
+              {competitionTeams.map((team) => {
+                const used = homeTeam?.team_id === team.team_id || awayTeam?.team_id === team.team_id
+                return <button type="button" key={team.team_id} className={`match-team-chip${Number(team.favorite_position) === 1 ? ' is-fav' : ''}${used ? ' is-used' : ''}`} disabled={used} onClick={() => pickCompetitionTeam(team)}>{getDisplayName(team)}</button>
+              })}
+            </div>
           )}
           {teamError && <p className="match-form-error" role="alert">{teamError}</p>}
         </div>
