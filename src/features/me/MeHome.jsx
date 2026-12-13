@@ -37,16 +37,18 @@ export default function MeHome() {
   const [summary, setSummary] = useState(null)
   const [favoriteTeam, setFavoriteTeam] = useState(null)
   const [lastMatch, setLastMatch] = useState(null)
+  const [passport, setPassport] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
     async function load() {
-      const [summaryResult, teamsResult, contextResult] = await Promise.all([
+      const [summaryResult, teamsResult, contextResult, passportResult] = await Promise.all([
         supabase.rpc('get_my_summary'),
         supabase.rpc('get_my_favorite_teams'),
         supabase.from('v_match_context').select('*').eq('status', 'finalized').order('match_date', { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
+        supabase.rpc('get_my_passport_visits'),
       ])
       if (!active) return
       const requestError = summaryResult.error || teamsResult.error || contextResult.error
@@ -58,6 +60,14 @@ export default function MeHome() {
       setSummary(firstRow(summaryResult.data) || {})
       const favorites = Array.isArray(teamsResult.data) ? teamsResult.data : []
       setFavoriteTeam(favorites.find((team) => Number(team.favorite_position) === 1) || favorites[0] || null)
+      if (!passportResult.error) {
+        const list = passportResult.data || []
+        setPassport({
+          stadiums: new Set(list.map((visit) => visit.stadium_id || visit.stadium_name).filter(Boolean)).size,
+          countries: new Set(list.map((visit) => visit.country).filter(Boolean)).size,
+          visits: list.length,
+        })
+      }
 
       const context = contextResult.data
       if (context?.match_id) {
@@ -85,7 +95,7 @@ export default function MeHome() {
   const shortcuts = [
     { to: '/database', Icon: Database, title: 'Archivo', sub: 'Partidos, jugadores y observaciones' },
     { to: '/me/stats', Icon: BarChart3, title: 'Mis estadísticas', sub: 'Temporada, este año y total' },
-    { to: '/pasaporte', Icon: BookUser, title: 'Pasaporte', sub: 'Estadios, sellos y postales' },
+    { to: '/pasaporte', Icon: BookUser, title: 'Pasaporte', sub: passport ? `${passport.stadiums} estadios · ${passport.countries} países · ${passport.visits} visitas` : 'Estadios, sellos y postales' },
     { to: '/predicciones', Icon: Sparkles, title: 'Predicciones', sub: 'Tus frases con plazo sobre jugadores' },
     { to: '/me/profile', Icon: UserRound, title: 'Mi perfil', sub: 'Favoritos, preferencias y cuenta' },
   ]

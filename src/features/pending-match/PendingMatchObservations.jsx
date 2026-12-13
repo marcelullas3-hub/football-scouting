@@ -22,6 +22,32 @@ const POSITION_CODES = [
 const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 const STARS = [1, 2, 3, 4, 5]
 
+// Posición orientativa en el campo (x desde la izquierda, y desde arriba, ataque hacia arriba).
+const POSITION_LAYOUT = [
+  ['DC', 50, 10], ['SD', 50, 22], ['EI', 14, 16], ['ED', 86, 16],
+  ['MCO', 50, 34], ['MI', 14, 40], ['MD', 86, 40],
+  ['MVI', 32, 50], ['MC', 50, 48], ['MVD', 68, 50], ['MCD', 50, 61],
+  ['CAI', 9, 60], ['CAD', 91, 60],
+  ['LI', 12, 75], ['DFI_4', 36, 79], ['DFD_4', 64, 79], ['LD', 88, 75],
+  ['DFI_35', 26, 88], ['DFC', 50, 88], ['DFD_35', 74, 88],
+  ['GK', 50, 96],
+]
+
+function positionShort(code) {
+  if (code === 'GK') return 'POR'
+  if (code === 'DFI_4' || code === 'DFI_35') return 'DFI'
+  if (code === 'DFD_4' || code === 'DFD_35') return 'DFD'
+  return code
+}
+
+const POSITION_NAMES = {
+  GK: 'Portero', DFC: 'Central', DFD_4: 'Lateral derecho', DFI_4: 'Lateral izquierdo',
+  DFD_35: 'Central derecho', DFI_35: 'Central izquierdo', LD: 'Carrilero derecho', LI: 'Carrilero izquierdo',
+  CAD: 'Carrilero alto derecho', CAI: 'Carrilero alto izquierdo', MCD: 'Mediocentro defensivo', MC: 'Mediocentro',
+  MVD: 'Mediocentro derecho', MVI: 'Mediocentro izquierdo', MD: 'Interior derecho', MI: 'Interior izquierdo',
+  MCO: 'Mediapunta', DC: 'Delantero centro', SD: 'Segundo delantero', ED: 'Extremo derecho', EI: 'Extremo izquierdo',
+}
+
 const EMPTY_FORM = {
   team_id: '',
   player_id: '',
@@ -364,16 +390,23 @@ function PendingMatchObservations() {
 
         <div className="obs-field">
           <span className="obs-label">POSICIÓN HOY</span>
-          <div className="obs-chips">
-            {POSITION_CODES.map((code) => (
-              <button key={code} type="button" className={form.position_observed.includes(code) ? 'is-on' : ''} onClick={() => togglePosition('position_observed', code)}>{code}</button>
+          <div className="obs-pitch" role="group" aria-label="Posición en el campo">
+            <span className="obs-pitch-line obs-pitch-mid" aria-hidden="true" />
+            <span className="obs-pitch-circle" aria-hidden="true" />
+            <span className="obs-pitch-box obs-pitch-box-top" aria-hidden="true" />
+            <span className="obs-pitch-box obs-pitch-box-bottom" aria-hidden="true" />
+            {POSITION_LAYOUT.map(([code, x, y]) => (
+              <button key={code} type="button" aria-label={POSITION_NAMES[code] || code} style={{ left: `${x}%`, top: `${y}%` }} className={`obs-pitch-pos${form.position_observed.includes(code) ? ' is-on' : ''}`} onClick={() => togglePosition('position_observed', code)}>{positionShort(code)}</button>
             ))}
           </div>
+          {form.position_observed.length > 0 && (
+            <p className="obs-pitch-chosen">{form.position_observed.map((code) => POSITION_NAMES[code] || code).join(' · ')}</p>
+          )}
         </div>
 
         <div className="obs-field">
           <div className="obs-field-head">
-            <span className="obs-label">VALORACIÓN DEL PARTIDO</span>
+            <span className="obs-label">VALORACIÓN DE SU PARTIDO</span>
             <strong className="obs-rating-value">{form.performance_rating ? `${form.performance_rating}/10` : '—'}</strong>
           </div>
           <div className="obs-rating-row">
