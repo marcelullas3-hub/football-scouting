@@ -1,84 +1,149 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, BarChart3, Database, Heart, LoaderCircle } from 'lucide-react'
+import { BarChart3, BookUser, ChevronRight, Database, LoaderCircle, Settings, Sparkles, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../shared/supabaseClient'
+import { useAuth } from '../../shared/AuthContext'
 import { backendErrorMessage } from '../../shared/backendErrorMessage'
-import { statLabel } from '../../shared/statLabels'
+import { getDisplayName } from '../add-match/addMatchRules'
 import './MeHome.css'
 
-function normalizeSummary(data) {
-  if (!Array.isArray(data)) return data?.summary || data || {}
-  if (!data.length) return {}
-  if (data.length === 1) return data[0]?.summary || data[0]
-  if (data.every((row) => row && 'key' in row && 'value' in row)) {
-    return Object.fromEntries(data.map(({ key, value }) => [key, value]))
-  }
-  return Object.assign({}, ...data)
+const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+
+function firstRow(data) {
+  if (Array.isArray(data)) return data[0] || null
+  return data || null
 }
 
-const LABEL_ONLY_KEYS = ['current_season', 'current_year']
-
-function toMetrics(summary) {
-  const context = { currentSeason: summary.current_season, currentYear: summary.current_year }
-  return Object.entries(summary)
-    .filter(([key]) => !LABEL_ONLY_KEYS.includes(key))
-    .filter(([, value]) => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))))
-    .map(([key, value]) => ({ key, label: statLabel(key, context), value: Number(value) }))
+function userName(user) {
+  const meta = user?.user_metadata || {}
+  return meta.full_name || meta.name || (user?.email ? user.email.split('@')[0] : 'Tú')
 }
 
-function formatMetric(value) {
-  return new Intl.NumberFormat('es-ES').format(value)
+function ratingTone(value) {
+  if (value == null) return null
+  if (value >= 7) return 'good'
+  if (value >= 5) return 'mid'
+  return 'low'
+}
+
+function viewingLabel(match) {
+  if (match.viewing_method === 'in_person') return 'En el campo'
+  return match.is_delayed ? 'En diferido' : 'TV en directo'
 }
 
 export default function MeHome() {
+  const { session } = useAuth()
+  const user = session?.user
   const [summary, setSummary] = useState(null)
+  const [favoriteTeam, setFavoriteTeam] = useState(null)
+  const [lastMatch, setLastMatch] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    async function loadSummary() {
-      const { data, error: requestError } = await supabase.rpc('get_my_summary')
+    async function load() {
+      const [summaryResult, teamsResult, contextResult] = await Promise.all([
+        supabase.rpc('get_my_summary'),
+        supabase.rpc('get_my_favorite_teams'),
+        supabase.from('v_match_context').select('*').eq('status', 'finalized').order('match_date', { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
+      ])
       if (!active) return
-      if (requestError) setError(backendErrorMessage(requestError))
-      else setSummary(normalizeSummary(data))
+      const requestError = summaryResult.error || teamsResult.error || contextResult.error
+      if (requestError) {
+        setError(backendErrorMessage(requestError))
+        setLoading(false)
+        return
+      }
+      setSummary(firstRow(summaryResult.data) || {})
+      const favorites = Array.isArray(teamsResult.data) ? teamsResult.data : []
+      setFavoriteTeam(favorites.find((team) => Number(team.favorite_position) === 1) || favorites[0] || null)
+
+      const context = contextResult.data
+      if (context?.match_id) {
+        const [{ data: ratingRow }, observationsResult] = await Promise.all([
+          supabase.from('matches').select('overall_rating').eq('match_id', context.match_id).maybeSingle(),
+          supabase.rpc('get_match_observations', { p_match_id: context.match_id }),
+        ])
+        if (!active) return
+        setLastMatch({
+          ...context,
+          overall_rating: ratingRow?.overall_rating ?? null,
+          observations_count: Array.isArray(observationsResult.data) ? observationsResult.data.length : 0,
+        })
+      }
       setLoading(false)
     }
-    loadSummary()
+    load()
     return () => { active = false }
   }, [])
 
-  const metrics = toMetrics(summary || {})
-  const activity = metrics.filter(({ key }) => key.startsWith('observations_'))
-  const overview = metrics.filter(({ key }) => !key.startsWith('observations_'))
+  const name = userName(user)
+  const initial = name.charAt(0).toUpperCase()
+  const season = summary?.current_season || '2026/27'
+  const favoriteName = favoriteTeam ? getDisplayName(favoriteTeam) : null
+  const shortcuts = [
+    { to: '/database', Icon: Database, title: 'Archivo', sub: 'Partidos, jugadores y observaciones' },
+    { to: '/me/stats', Icon: BarChart3, title: 'Mis estadísticas', sub: 'Temporada, este año y total' },
+    { to: '/pasaporte', Icon: BookUser, title: 'Pasaporte', sub: 'Estadios, sellos y postales' },
+    { to: '/predicciones', Icon: Sparkles, title: 'Predicciones', sub: 'Tus frases con plazo sobre jugadores' },
+    { to: '/me/profile', Icon: UserRound, title: 'Mi perfil', sub: 'Favoritos, preferencias y cuenta' },
+  ]
 
   return (
-    <section className="me-home">
-      <header className="me-home-heading">
-        <p className="me-eyebrow">TU ESPACIO</p>
-        <h1>Tú</h1>
-        <p>Tu historial de scouting, partido a partido.</p>
+    <section className="tu-home">
+      <header className="tu-identity">
+        <span className="tu-avatar">{initial}</span>
+        <div className="tu-identity-text">
+          <h1>{name}</h1>
+          <span>Temporada {season}{favoriteName ? ` · ${favoriteName}` : ''}</span>
+        </div>
+        <Link to="/me/profile" className="tu-settings" aria-label="Mi perfil"><Settings size={19} /></Link>
       </header>
 
-      {error && <p className="me-error" role="alert">{error}</p>}
+      {error && <p className="tu-error" role="alert">{error}</p>}
+
       {loading ? (
-        <div className="me-loading"><LoaderCircle size={20} className="me-spinner" /> Cargando resumen…</div>
+        <div className="tu-loading"><LoaderCircle size={20} className="tu-spinner" /> Cargando…</div>
       ) : (
         <>
-          <section className="me-metric-section" aria-labelledby="activity-heading">
-            <div className="me-section-heading"><div><p className="me-eyebrow">EN EL CAMPO</p><h2 id="activity-heading">Actuaciones</h2></div><span className="me-section-icon"><BarChart3 size={19} /></span></div>
-            {activity.length ? <div className="me-metric-grid">{activity.map(({ key, label, value }) => <article className="me-metric" key={key}><span>{label}</span><strong>{formatMetric(value)}</strong></article>)}</div> : <p className="me-empty">Todavía no hay actuaciones registradas.</p>}
-          </section>
+          <div className="tu-tiles">
+            <article className="tu-tile is-primary"><span>{season}</span><strong>{summary?.matches_seen_season ?? 0}</strong><small>partidos</small></article>
+            <article className="tu-tile"><span>Este año</span><strong>{summary?.matches_seen_year ?? 0}</strong><small>partidos</small></article>
+            <article className="tu-tile"><span>Total</span><strong>{summary?.matches_seen ?? 0}</strong><small>partidos</small></article>
+          </div>
 
-          {overview.length > 0 && <section className="me-metric-section" aria-label="Resumen"><div className="me-section-heading"><div><p className="me-eyebrow">RESUMEN</p><h2>Partidos</h2></div></div><div className="me-metric-grid">{overview.map(({ key, label, value }) => <article className="me-metric" key={key}><span>{label}</span><strong>{formatMetric(value)}</strong></article>)}</div></section>}
+          {lastMatch && (
+            <section className="tu-section">
+              <span className="tu-eyebrow">ÚLTIMO PARTIDO</span>
+              <div className="tu-last-match">
+                <div className="tu-last-date">
+                  <strong>{lastMatch.match_date ? new Date(`${lastMatch.match_date}T00:00:00`).getDate() : '—'}</strong>
+                  <span>{lastMatch.match_date ? MONTHS[new Date(`${lastMatch.match_date}T00:00:00`).getMonth()] : lastMatch.season || ''}</span>
+                </div>
+                <div className="tu-last-body">
+                  <strong>{lastMatch.home_team_display_name} – {lastMatch.away_team_display_name}</strong>
+                  <span>{lastMatch.competition_name} · {viewingLabel(lastMatch)} · {lastMatch.observations_count} {lastMatch.observations_count === 1 ? 'observación' : 'observaciones'}</span>
+                </div>
+                {lastMatch.overall_rating != null && <span className={`tu-rating-pill is-${ratingTone(lastMatch.overall_rating)}`}>{lastMatch.overall_rating}</span>}
+              </div>
+            </section>
+          )}
+
+          <section className="tu-section">
+            <span className="tu-eyebrow">LO TUYO</span>
+            <nav className="tu-list" aria-label="Lo tuyo">
+              {shortcuts.map(({ to, Icon, title, sub }) => (
+                <Link key={to} to={to} className="tu-list-item">
+                  <span className="tu-list-icon"><Icon size={19} /></span>
+                  <span className="tu-list-text"><strong>{title}</strong><small>{sub}</small></span>
+                  <ChevronRight size={16} className="tu-list-chevron" />
+                </Link>
+              ))}
+            </nav>
+          </section>
         </>
       )}
-
-      <nav className="me-shortcuts" aria-label="Tu cuenta">
-        <Link to="/me/profile"><span className="me-shortcut-icon"><Heart size={19} /></span><span><strong>Mi perfil</strong><small>Equipos y competiciones favoritas</small></span><ArrowUpRight size={18} /></Link>
-        <Link to="/me/stats"><span className="me-shortcut-icon"><BarChart3 size={19} /></span><span><strong>Mis estadísticas</strong><small>Explora tu actividad</small></span><ArrowUpRight size={18} /></Link>
-        <Link to="/database"><span className="me-shortcut-icon"><Database size={19} /></span><span><strong>Base de datos</strong><small>Partidos y observaciones</small></span><ArrowUpRight size={18} /></Link>
-      </nav>
     </section>
   )
 }

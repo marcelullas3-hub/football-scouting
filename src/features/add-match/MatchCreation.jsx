@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, MapPin, MonitorPlay } from 'lucide-react'
+import { ArrowRight, CalendarDays } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../shared/supabaseClient'
 import PendingMatchesList from '../pending-match/PendingMatchesList'
@@ -26,10 +26,16 @@ function errorMessage(error) {
   return error?.message || 'No se pudo guardar el partido.'
 }
 
+const VIEWING_OPTIONS = [
+  ['in_person', 'Campo'],
+  ['live', 'TV directo'],
+  ['delayed', 'Diferido'],
+]
+
 export default function MatchCreation() {
   const navigate = useNavigate()
-  const [step, setStep] = useState(1)
   const [competitions, setCompetitions] = useState([])
+  const [favoriteTeams, setFavoriteTeams] = useState([])
   const [competitionSearch, setCompetitionSearch] = useState('')
   const [competitionSearchOpen, setCompetitionSearchOpen] = useState(false)
   const [competitionId, setCompetitionId] = useState('')
@@ -68,6 +74,7 @@ export default function MatchCreation() {
   const finalSeason = seasonOnlyMode
     ? (seasonChoice === '__custom__' ? customSeason.trim() : seasonChoice)
     : calculatedSeason
+  const favoriteCompetitions = useMemo(() => competitions.filter((item) => item.is_favorite).slice(0, 4), [competitions])
   const filteredCompetitions = useMemo(() => {
     const query = competitionSearch.trim().toLocaleLowerCase()
     const sorted = sortFavoriteOptions(competitions)
@@ -76,17 +83,21 @@ export default function MatchCreation() {
 
   useEffect(() => {
     let active = true
-    async function loadCompetitions() {
-      const { data, error: requestError } = await supabase
-        .from('v_competition_options')
-        .select('competition_id, canonical_name, available_phases, season_rule, country_id, competition_type, scope, confederation, age_category, gender, allow_reserve_teams, is_favorite, favorite_position')
-        .order('canonical_name')
+    async function loadOptions() {
+      const [competitionResult, teamsResult] = await Promise.all([
+        supabase
+          .from('v_competition_options')
+          .select('competition_id, canonical_name, available_phases, season_rule, country_id, competition_type, scope, confederation, age_category, gender, allow_reserve_teams, is_favorite, favorite_position')
+          .order('canonical_name'),
+        supabase.rpc('get_my_favorite_teams'),
+      ])
       if (!active) return
-      if (requestError) setError(errorMessage(requestError))
-      else setCompetitions(sortFavoriteOptions(data || []))
+      if (competitionResult.error) setError(errorMessage(competitionResult.error))
+      else setCompetitions(sortFavoriteOptions(competitionResult.data || []))
+      if (!teamsResult.error) setFavoriteTeams(Array.isArray(teamsResult.data) ? teamsResult.data : [])
       setLoadingCompetitions(false)
     }
-    loadCompetitions()
+    loadOptions()
     return () => { active = false }
   }, [])
 
@@ -128,7 +139,7 @@ export default function MatchCreation() {
 
   useEffect(() => {
     let active = true
-    if (step !== 3 || friendly || !seasonOnlyMode) {
+    if (friendly || !seasonOnlyMode) {
       setSeasonOptions([])
       return undefined
     }
@@ -142,15 +153,14 @@ export default function MatchCreation() {
     }
     loadSeasons()
     return () => { active = false }
-  }, [step, friendly, seasonOnlyMode])
+  }, [friendly, seasonOnlyMode])
 
   useEffect(() => {
     let active = true
-    if (step !== 3 || friendly || seasonOnlyMode || !competitionId || !matchDate) {
+    if (friendly || seasonOnlyMode || !competitionId || !matchDate) {
       setCalculatedSeason('')
       return undefined
     }
-
     async function calculateSeason() {
       setLoadingSeasons(true)
       const { data, error: requestError } = await supabase.rpc('calculate_season', {
@@ -166,10 +176,9 @@ export default function MatchCreation() {
       }
       setLoadingSeasons(false)
     }
-
     calculateSeason()
     return () => { active = false }
-  }, [step, friendly, seasonOnlyMode, competitionId, matchDate])
+  }, [friendly, seasonOnlyMode, competitionId, matchDate])
 
   function chooseCompetition(item) {
     setCompetitionId(item.competition_id)
@@ -197,11 +206,13 @@ export default function MatchCreation() {
     setCustomSeason('')
     setCalculatedSeason('')
     setError('')
-    setStep(3)
   }
 
   function validateDetails() {
-    if (!viewingMethod) return 'Elige cómo viste el partido.'
+    if (!competitionId) return 'Elige una competición.'
+    if (!homeTeam || !awayTeam) return 'Selecciona el equipo local y el visitante.'
+    if (homeTeam.team_id === awayTeam.team_id) return 'Los equipos deben ser distintos.'
+    if (!viewingMethod) return 'Elige cómo lo ves.'
     if (friendly && (!matchDate || delayedMode !== 'date')) return 'Los amistosos necesitan una fecha exacta.'
     if (isDelayed && !delayedMode) return 'Indica la fecha exacta o la temporada.'
     if (delayedMode === 'date' && (!matchDate || matchDate < MIN_DATE || matchDate > localDateISO())) return 'La fecha debe estar entre el 1 de enero de 1850 y hoy.'
@@ -240,53 +251,85 @@ export default function MatchCreation() {
     }
   }
 
-  function nextFromTeams() {
-    if (!competitionId) return setError('Elige una competición.')
-    if (!homeTeam || !awayTeam) return setError('Selecciona el equipo local y el visitante.')
-    if (homeTeam.team_id === awayTeam.team_id) return setError('Los equipos deben ser distintos.')
+  function pickFavoriteTeam(side, team) {
+    if (side === 'home') { setHomeTeam(team); setHomeSearch(getDisplayName(team)) }
+    else { setAwayTeam(team); setAwaySearch(getDisplayName(team)) }
     setError('')
-    setStep(2)
   }
+
+  const showCompetitionSearch = competitionSearchOpen || (competition && !competition.is_favorite)
 
   return (
     <section className="match-create-page">
-      <div className="match-create-heading"><h1>Añadir partido</h1></div>
+      <div className="match-create-heading"><h1>Nuevo partido</h1></div>
 
-      {step === 1 && <div className="match-step-content">
-        <EntitySearch label="Competición" placeholder="Toca para buscar una competición" value={competitionSearch} selected={competition} options={competitionSearchOpen ? filteredCompetitions : []} loading={loadingCompetitions} error={!loadingCompetitions && !competitions.length ? error : ''} getOptionLabel={(item) => item.canonical_name} onOpen={() => setCompetitionSearchOpen(true)} onFocus={() => setCompetitionSearchOpen(true)} onChange={(value) => { setCompetitionSearch(value); setCompetitionId(''); setHomeTeam(null); setAwayTeam(null); setCompetitionSearchOpen(true) }} onSelect={chooseCompetition} />
-        {competition && <div className="selected-competition">{competition.canonical_name}</div>}
-        <EntitySearch label="Local" placeholder={competition ? 'Buscar equipo local' : 'Elige una competición primero'} value={homeSearch} selected={homeTeam} options={homeOptions} loading={loadingHome} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setHomeSearch(value); setHomeTeam(null) }} onSelect={(team) => { setHomeTeam(team); setHomeSearch(getDisplayName(team)) }} />
-        <EntitySearch label="Visitante" placeholder={competition ? 'Buscar equipo visitante' : 'Elige una competición primero'} value={awaySearch} selected={awayTeam} options={awayOptions} loading={loadingAway} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setAwaySearch(value); setAwayTeam(null) }} onSelect={(team) => { setAwayTeam(team); setAwaySearch(getDisplayName(team)) }} />
-        {teamError && <p className="match-form-error" role="alert">{teamError}</p>}
-        {error && <p className="match-form-error" role="alert">{error}</p>}
-        <button className="match-primary-button" type="button" onClick={nextFromTeams}>Siguiente <ArrowRight size={18} /></button>
-        <PendingMatchesList compact />
-      </div>}
-
-      {step === 2 && <div className="match-step-content">
-        <div className="step-title"><p>PASO 2</p><h2>¿Cómo lo viste?</h2><span>{getDisplayName(homeTeam)} vs {getDisplayName(awayTeam)}</span></div>
-        <div className="viewing-options">
-          <button type="button" onClick={() => chooseViewing('in_person')}><MapPin size={22} /><span><strong>En el campo</strong><small>Asististe al estadio</small></span><ArrowRight size={18} /></button>
-          <button type="button" onClick={() => chooseViewing('live')}><MonitorPlay size={22} /><span><strong>TV en directo</strong><small>Visto hoy en emisión</small></span><ArrowRight size={18} /></button>
-          <button type="button" onClick={() => chooseViewing('delayed')}><Clock3 size={22} /><span><strong>En diferido</strong><small>Visto después del partido</small></span><ArrowRight size={18} /></button>
+      <form className="match-step-content" onSubmit={saveMatch}>
+        <div className="match-field-group">
+          <span className="match-label">COMPETICIÓN</span>
+          <div className="match-chips">
+            {favoriteCompetitions.map((item) => (
+              <button key={item.competition_id} type="button" className={`match-chip${competitionId === item.competition_id ? ' is-on' : ''}`} onClick={() => chooseCompetition(item)}>{item.canonical_name}</button>
+            ))}
+            <button type="button" className="match-chip is-dashed" onClick={() => setCompetitionSearchOpen((open) => !open)}>Otra…</button>
+          </div>
+          {showCompetitionSearch && (
+            <EntitySearch label="Buscar competición" placeholder="Toca para buscar una competición" value={competitionSearch} selected={competition} options={competitionSearchOpen ? filteredCompetitions : []} loading={loadingCompetitions} error={!loadingCompetitions && !competitions.length ? error : ''} getOptionLabel={(item) => item.canonical_name} onOpen={() => setCompetitionSearchOpen(true)} onFocus={() => setCompetitionSearchOpen(true)} onChange={(value) => { setCompetitionSearch(value); setCompetitionId(''); setHomeTeam(null); setAwayTeam(null); setCompetitionSearchOpen(true) }} onSelect={chooseCompetition} />
+          )}
+          {competition && <div className="selected-competition">{competition.canonical_name}</div>}
         </div>
-        {error && <p className="match-form-error" role="alert">{error}</p>}
-        <button className="match-back-button" type="button" onClick={() => { setError(''); setStep(1) }}><ArrowLeft size={17} /> Volver</button>
-      </div>}
 
-      {step === 3 && <form className="match-step-content" onSubmit={saveMatch}>
-        <div className="step-title"><p>PASO 3</p><h2>Detalles del partido</h2><span>{getDisplayName(homeTeam)} vs {getDisplayName(awayTeam)}</span></div>
-        {isDelayed && !friendly && <fieldset className="delayed-mode-options"><legend>¿Qué dato recuerdas?</legend><label><input type="radio" name="delayedMode" checked={delayedMode === 'date'} onChange={() => { setDelayedMode('date'); setMatchDate(''); setSeasonChoice(''); setCalculatedSeason('') }} /> Fecha exacta</label><label><input type="radio" name="delayedMode" checked={delayedMode === 'season'} onChange={() => { setDelayedMode('season'); setMatchDate(''); setSeasonChoice(''); setCalculatedSeason('') }} /> Solo temporada</label></fieldset>}
-        {isDelayed && (friendly || delayedMode === 'date') && <label className="match-field">Fecha exacta<input type="date" min={MIN_DATE} max={localDateISO()} value={matchDate} onChange={(event) => setMatchDate(event.target.value)} required /></label>}
-        {!isDelayed && !lateNight && <div className="match-current-date"><CalendarDays size={18} /><span>Hoy <strong>({formatLongDate(localDateISO())})</strong></span></div>}
-        {!isDelayed && lateNight && <fieldset className="delayed-mode-options"><legend>¿Qué día empezó el partido?</legend><label><input type="radio" name="lateNightDate" checked={matchDate === localDateISO(1)} onChange={() => setMatchDate(localDateISO(1))} /> Ayer ({formatLongDate(localDateISO(1))})</label><label><input type="radio" name="lateNightDate" checked={matchDate === localDateISO()} onChange={() => setMatchDate(localDateISO())} /> Hoy ({formatLongDate(localDateISO())})</label></fieldset>}
-        {!friendly && showPhaseSelector && <label className="match-field">Fase<select value={phase} onChange={(event) => setPhase(event.target.value)}>{phaseOptions.map((option) => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</select></label>}
-        {!friendly && seasonOnlyMode && <label className="match-field">Temporada<select value={seasonChoice} onChange={(event) => setSeasonChoice(event.target.value)} disabled={loadingSeasons}><option value="">{loadingSeasons ? 'Cargando temporadas…' : 'Seleccionar temporada'}</option>{seasonOptions.map((season) => <option key={season} value={season}>{season}</option>)}<option value="__custom__">Indicar otra temporada</option></select>{seasonChoice === '__custom__' && <input aria-label="Escribir temporada" placeholder="Ej. 2025/26" value={customSeason} onChange={(event) => setCustomSeason(event.target.value)} required />}</label>}
-        {!friendly && !seasonOnlyMode && <div className="match-calculated-season"><span>Temporada</span><strong>{loadingSeasons ? 'Calculando…' : calculatedSeason || 'No disponible'}</strong></div>}
-        {friendly && <p className="friendly-note">Amistoso · sin fase ni temporada</p>}
+        <div className="match-teams-card">
+          <EntitySearch label="Local" placeholder={competition ? 'Buscar equipo local' : 'Elige una competición primero'} value={homeSearch} selected={homeTeam} options={homeOptions} loading={loadingHome} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setHomeSearch(value); setHomeTeam(null) }} onSelect={(team) => pickFavoriteTeam('home', team)} />
+          {competition && favoriteTeams.length > 0 && (
+            <div className="match-fav-pills"><span>Tus favoritos:</span>{favoriteTeams.map((team) => <button type="button" key={team.team_id} onClick={() => pickFavoriteTeam('home', team)}>{getDisplayName(team)}</button>)}</div>
+          )}
+          <EntitySearch label="Visitante" placeholder={competition ? 'Buscar equipo visitante' : 'Elige una competición primero'} value={awaySearch} selected={awayTeam} options={awayOptions} loading={loadingAway} disabled={!competition} getOptionLabel={getDisplayName} onChange={(value) => { setAwaySearch(value); setAwayTeam(null) }} onSelect={(team) => pickFavoriteTeam('away', team)} />
+          {competition && favoriteTeams.length > 0 && (
+            <div className="match-fav-pills"><span>Tus favoritos:</span>{favoriteTeams.map((team) => <button type="button" key={team.team_id} onClick={() => pickFavoriteTeam('away', team)}>{getDisplayName(team)}</button>)}</div>
+          )}
+          {teamError && <p className="match-form-error" role="alert">{teamError}</p>}
+        </div>
+
+        <div className="match-field-group">
+          <span className="match-label">¿CÓMO LO VES?</span>
+          <div className="match-segmented">
+            {VIEWING_OPTIONS.map(([value, label]) => (
+              <button key={value} type="button" className={viewingMethod === value ? 'is-on' : ''} onClick={() => chooseViewing(value)}>{label}</button>
+            ))}
+          </div>
+
+          {viewingMethod && isDelayed && !friendly && (
+            <fieldset className="delayed-mode-options"><legend>¿Qué dato recuerdas?</legend>
+              <label><input type="radio" name="delayedMode" checked={delayedMode === 'date'} onChange={() => { setDelayedMode('date'); setMatchDate(''); setSeasonChoice(''); setCalculatedSeason('') }} /> Fecha exacta</label>
+              <label><input type="radio" name="delayedMode" checked={delayedMode === 'season'} onChange={() => { setDelayedMode('season'); setMatchDate(''); setSeasonChoice(''); setCalculatedSeason('') }} /> Solo temporada</label>
+            </fieldset>
+          )}
+          {viewingMethod && isDelayed && (friendly || delayedMode === 'date') && (
+            <label className="match-field">Fecha exacta<input type="date" min={MIN_DATE} max={localDateISO()} value={matchDate} onChange={(event) => setMatchDate(event.target.value)} required /></label>
+          )}
+          {viewingMethod && !isDelayed && !lateNight && (
+            <div className="match-current-date"><CalendarDays size={18} /><span>Fecha: <strong>hoy, {formatLongDate(localDateISO())}</strong></span></div>
+          )}
+          {viewingMethod && !isDelayed && lateNight && (
+            <fieldset className="delayed-mode-options"><legend>¿Qué día empezó el partido?</legend>
+              <label><input type="radio" name="lateNightDate" checked={matchDate === localDateISO(1)} onChange={() => setMatchDate(localDateISO(1))} /> Ayer ({formatLongDate(localDateISO(1))})</label>
+              <label><input type="radio" name="lateNightDate" checked={matchDate === localDateISO()} onChange={() => setMatchDate(localDateISO())} /> Hoy ({formatLongDate(localDateISO())})</label>
+            </fieldset>
+          )}
+          {viewingMethod && !friendly && showPhaseSelector && (
+            <label className="match-field">Fase<select value={phase} onChange={(event) => setPhase(event.target.value)}>{phaseOptions.map((option) => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</select></label>
+          )}
+          {viewingMethod && !friendly && seasonOnlyMode && (
+            <label className="match-field">Temporada<select value={seasonChoice} onChange={(event) => setSeasonChoice(event.target.value)} disabled={loadingSeasons}><option value="">{loadingSeasons ? 'Cargando temporadas…' : 'Seleccionar temporada'}</option>{seasonOptions.map((season) => <option key={season} value={season}>{season}</option>)}<option value="__custom__">Indicar otra temporada</option></select>{seasonChoice === '__custom__' && <input aria-label="Escribir temporada" placeholder="Ej. 2025/26" value={customSeason} onChange={(event) => setCustomSeason(event.target.value)} required />}</label>
+          )}
+          {viewingMethod && friendly && <p className="friendly-note">Amistoso · sin fase ni temporada</p>}
+        </div>
+
         {error && <p className="match-form-error" role="alert">{error}</p>}
-        <div className="match-form-actions"><button className="match-back-button" type="button" onClick={() => { setError(''); setStep(2) }}><ArrowLeft size={17} /> Volver</button><button className="match-primary-button" type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Crear partido'} <ArrowRight size={18} /></button></div>
-      </form>}
+        <button className="match-primary-button" type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Crear partido'} <ArrowRight size={18} /></button>
+        <p className="match-help">La temporada y la fase se calculan solas. El marcador lo completa el enriquecimiento.</p>
+        <PendingMatchesList compact />
+      </form>
     </section>
   )
 }

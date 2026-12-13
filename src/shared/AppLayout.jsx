@@ -1,23 +1,16 @@
-import { LogOut, MessageCircle, Plus, UserRound } from 'lucide-react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { supabase } from './supabaseClient'
+import { BookUser, CalendarDays, MessageCircle, Plus, UserRound } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router-dom'
 import './AppLayout.css'
 
 const navigation = [
   { to: '/social', label: 'Social', Icon: MessageCircle },
+  { to: '/pasaporte', label: 'Pasaporte', Icon: BookUser },
   { to: '/add-match', label: 'Añadir', Icon: Plus },
   { to: '/me', label: 'Tú', Icon: UserRound },
+  { to: '/calendario', label: 'Calendario', Icon: CalendarDays },
 ]
 
 export default function AppLayout() {
-  const navigate = useNavigate()
-
-  async function signOut() {
-    const { error } = await supabase.auth.signOut()
-    if (error) return
-    navigate('/login', { replace: true })
-  }
-
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -25,9 +18,6 @@ export default function AppLayout() {
           <span className="wordmark-symbol">O</span>
           <span>opinball</span>
         </NavLink>
-        <button className="sign-out-button" type="button" onClick={signOut} aria-label="Cerrar sesión" title="Cerrar sesión">
-          <LogOut size={19} strokeWidth={1.8} />
-        </button>
       </header>
       <main className="app-main">
         <Outlet />
