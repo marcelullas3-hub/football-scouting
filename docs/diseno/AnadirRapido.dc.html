@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Opinball — Añadir partido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter+Tight:wght@700;800&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FB;}
+a{color:#2048FF;}a:hover{color:#1739C9;}
+</style>
+</helmet>
+
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F8FB;font-family:'Inter',-apple-system,sans-serif;color:#171B25;display:flex;flex-direction:column;position:relative;overflow:hidden;">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:14px 18px;background:#FFFFFF;border-bottom:1px solid #E1E5EC;flex-shrink:0;">
+    <span style="width:26px;height:26px;border-radius:7px;background:#2048FF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;">O</span>
+    <span style="font-family:'Inter Tight',sans-serif;font-weight:800;font-size:16px;">opinball</span>
+  </div>
+
+  <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 18px 110px;display:flex;flex-direction:column;gap:18px;">
+
+    <h1 style="margin:0;font-family:'Inter Tight',sans-serif;font-weight:800;font-size:28px;letter-spacing:-0.01em;">Nuevo partido</h1>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">COMPETICIÓN</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <sc-for list="{{comps}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" style="min-height:38px;padding:0 13px;border-radius:999px;border:1px solid {{c.border}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;">{{c.name}}</button>
+        </sc-for>
+        <button type="button" style="min-height:38px;padding:0 13px;border-radius:999px;border:1px dashed #C9D0DD;background:#FFFFFF;color:#2048FF;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;">Otra…</button>
+      </div>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <label for="q-home" style="display:flex;flex-direction:column;gap:4px;">
+        <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">LOCAL</span>
+        <input id="q-home" type="text" value="RCD Espanyol de Barcelona" style="min-height:44px;padding:0 12px;border:1px solid #2048FF;border-radius:8px;font:inherit;font-size:15px;font-weight:600;color:#171B25;background:#F5F7FF;">
+      </label>
+      <label for="q-away" style="display:flex;flex-direction:column;gap:4px;">
+        <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">VISITANTE</span>
+        <input id="q-away" type="text" placeholder="Busca un equipo" style="min-height:44px;padding:0 12px;border:1px solid #E1E5EC;border-radius:8px;font:inherit;font-size:15px;color:#171B25;background:#FFFFFF;">
+      </label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <span style="font-size:12px;color:#626B7B;">Tus favoritos:</span>
+        <span style="padding:4px 10px;border-radius:999px;background:#EDF1FF;color:#1739C9;font-size:12.5px;font-weight:600;">Espanyol</span>
+        <span style="padding:4px 10px;border-radius:999px;background:#EDF1FF;color:#1739C9;font-size:12.5px;font-weight:600;">Man United</span>
+        <span style="padding:4px 10px;border-radius:999px;background:#EDF1FF;color:#1739C9;font-size:12.5px;font-weight:600;">CE Sabadell</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">¿CÓMO LO VES?</span>
+      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));background:#EEF0F5;border-radius:10px;padding:4px;gap:4px;">
+        <sc-for list="{{ways}}" as="w" hint-placeholder-count="3">
+          <button type="button" onClick="{{w.pick}}" style="min-height:44px;border:0;border-radius:8px;background:{{w.bg}};color:{{w.fg}};box-shadow:{{w.shadow}};font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;">{{w.name}}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#626B7B;">
+        <span>Fecha: <b style="color:#171B25;">{{dateText}}</b></span>
+        <a href="#fecha" style="font-weight:600;text-decoration:none;">Cambiar</a>
+      </div>
+    </div>
+
+    <a href="ObservacionRapida.dc.html" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;background:#2048FF;color:#FFFFFF;text-decoration:none;font-weight:800;font-size:15.5px;">Crear partido</a>
+    <p style="margin:-8px 0 0;font-size:12.5px;color:#626B7B;line-height:1.45;text-align:center;">La temporada y la fase se calculan solas. El marcador lo completa el enriquecimiento.</p>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-top:1px solid #E1E5EC;padding:10px 4px 18px;display:flex;justify-content:space-around;">
+    <a href="Social.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"></path></svg>
+      <span>Social</span>
+    </a>
+    <a href="Pasaporte.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="12" cy="10" r="3.2"></circle><path d="M9 16h6"></path></svg>
+      <span>Pasaporte</span>
+    </a>
+    <a href="AnadirRapido.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#2048FF;font-size:10.5px;font-weight:700;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+      <span>Añadir</span>
+    </a>
+    <a href="TuInicio.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"></circle><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"></path></svg>
+      <span>Tú</span>
+    </a>
+    <a href="Calendario.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>
+      <span>Calendario</span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { comp: 'LaLiga', way: 'Campo' };
+  }
+  renderVals() {
+    const comps = ['LaLiga', 'Champions', 'LaLiga 2', 'Copa del Rey'];
+    const ways = ['Campo', 'TV directo', 'Diferido'];
+    return {
+      comps: comps.map((name) => {
+        const on = this.state.comp === name;
+        return { name, bg: on ? '#171B25' : '#FFFFFF', fg: on ? '#FFFFFF' : '#171B25', border: on ? '#171B25' : '#E1E5EC', pick: () => this.setState({ comp: name }) };
+      }),
+      ways: ways.map((name) => {
+        const on = this.state.way === name;
+        return { name, bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#2048FF' : '#626B7B', shadow: on ? '0 1px 3px rgba(23,27,37,0.12)' : 'none', pick: () => this.setState({ way: name }) };
+      }),
+      dateText: this.state.way === 'Diferido' ? 'elige el día' : 'hoy, 10 de diciembre',
+    };
+  }
+}
+</script>
+</body>
+</html>

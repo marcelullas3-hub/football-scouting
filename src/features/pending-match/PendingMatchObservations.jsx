@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { ArrowLeft, Star } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../shared/supabaseClient'
 import { useMatch } from '../../shared/hooks/useMatch'
+import './Observations.css'
 
 const PROJECTED_LEVELS = [
   ['lower_level', 'Profesional'],
@@ -17,6 +19,9 @@ const POSITION_CODES = [
   'MCD', 'MC', 'MVD', 'MVI', 'MD', 'MI', 'MCO', 'DC', 'SD', 'ED', 'EI',
 ]
 
+const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const STARS = [1, 2, 3, 4, 5]
+
 const EMPTY_FORM = {
   team_id: '',
   player_id: '',
@@ -27,6 +32,17 @@ const EMPTY_FORM = {
   projected_level: '',
   projected_position: [],
   note: '',
+}
+
+function ageAt(dob, onDate) {
+  if (!dob) return null
+  const birth = new Date(`${dob}T00:00:00`)
+  const ref = onDate ? new Date(`${onDate}T00:00:00`) : new Date()
+  if (Number.isNaN(birth.getTime()) || Number.isNaN(ref.getTime())) return null
+  let age = ref.getFullYear() - birth.getFullYear()
+  const beforeBirthday = ref.getMonth() < birth.getMonth() || (ref.getMonth() === birth.getMonth() && ref.getDate() < birth.getDate())
+  if (beforeBirthday) age -= 1
+  return age
 }
 
 function PendingMatchObservations() {
@@ -40,17 +56,17 @@ function PendingMatchObservations() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [projectedPositionOpen, setProjectedPositionOpen] = useState(false)
-  const [performanceOpen, setPerformanceOpen] = useState(false)
-  const [potentialOpen, setPotentialOpen] = useState(false)
   const [suggested, setSuggested] = useState([])
   const [loadingSuggested, setLoadingSuggested] = useState(false)
   const [linkedPlayer, setLinkedPlayer] = useState(null)
-  const [newPlayerOpen, setNewPlayerOpen] = useState(false)
+  const [manualOpen, setManualOpen] = useState(false)
   const [newPlayerName, setNewPlayerName] = useState('')
   const [similar, setSimilar] = useState([])
   const [loadingSimilar, setLoadingSimilar] = useState(false)
   const [creatingPlayer, setCreatingPlayer] = useState(false)
+  const [forecastOpen, setForecastOpen] = useState(false)
+  const [futurePositionOpen, setFuturePositionOpen] = useState(false)
+  const [sub23Pref, setSub23Pref] = useState(true)
 
   async function loadData() {
     if (!matchId) return
@@ -71,6 +87,14 @@ function PendingMatchObservations() {
   useEffect(() => {
     loadData()
   }, [matchId])
+
+  useEffect(() => {
+    let active = true
+    supabase.from('user_settings').select('pronostico_sub23').maybeSingle().then(({ data }) => {
+      if (active && data) setSub23Pref(data.pronostico_sub23)
+    })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (context && context.status !== 'pending') {
@@ -96,7 +120,7 @@ function PendingMatchObservations() {
 
   useEffect(() => {
     const term = newPlayerName.trim()
-    if (!newPlayerOpen || term.length < 2) {
+    if (!manualOpen || term.length < 2) {
       setSimilar([])
       setLoadingSimilar(false)
       return undefined
@@ -110,7 +134,7 @@ function PendingMatchObservations() {
       setLoadingSimilar(false)
     }, 250)
     return () => { active = false; clearTimeout(timer) }
-  }, [newPlayerOpen, newPlayerName])
+  }, [manualOpen, newPlayerName])
 
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -123,22 +147,25 @@ function PendingMatchObservations() {
       setNotice('Puedes seleccionar un máximo de 4 posiciones.')
       return
     }
-
     updateForm(field, form[field].includes(code)
       ? form[field].filter((item) => item !== code)
       : [...form[field], code])
   }
 
-  function togglePerformance() {
-    const next = !performanceOpen
-    setPerformanceOpen(next)
-    updateForm('performance_rating', next ? 5 : '')
+  function chooseTeam(teamId) {
+    setLinkedPlayer(null)
+    setManualOpen(false)
+    setNewPlayerName('')
+    setForm((current) => ({ ...current, team_id: teamId, player_id: '' }))
+    setError('')
+    setNotice('')
   }
 
-  function togglePotential() {
-    const next = !potentialOpen
-    setPotentialOpen(next)
-    updateForm('potential', next ? 3 : '')
+  async function maybeOpenForecast(playerId) {
+    if (!sub23Pref || !playerId) { setForecastOpen(false); return }
+    const { data } = await supabase.from('players').select('date_of_birth').eq('player_id', playerId).maybeSingle()
+    const age = ageAt(data?.date_of_birth, context?.match_date)
+    setForecastOpen(age != null && age < 23)
   }
 
   function linkPlayer(player, { prefill = false } = {}) {
@@ -149,11 +176,12 @@ function PendingMatchObservations() {
       dorsal: prefill && player.last_dorsal != null && current.dorsal === '' ? String(player.last_dorsal) : current.dorsal,
       position_observed: prefill && player.positions?.length && !current.position_observed.length ? player.positions : current.position_observed,
     }))
-    setNewPlayerOpen(false)
+    setManualOpen(false)
     setNewPlayerName('')
     setSimilar([])
     setError('')
     setNotice('')
+    maybeOpenForecast(player.player_id)
   }
 
   function unlinkPlayer() {
@@ -179,10 +207,21 @@ function PendingMatchObservations() {
     linkPlayer({ player_id: data, canonical_name: name })
   }
 
+  function resetForm() {
+    setForm(EMPTY_FORM)
+    setEditingId(null)
+    setLinkedPlayer(null)
+    setManualOpen(false)
+    setNewPlayerName('')
+    setSimilar([])
+    setForecastOpen(false)
+    setFuturePositionOpen(false)
+  }
+
   async function saveObservation(event) {
     event.preventDefault()
     if (!form.team_id || !form.position_observed.length || (!form.player_id && !form.dorsal)) {
-      setError('Completa equipo, la posición observada y vincula un jugador o indica el dorsal.')
+      setError('Elige equipo, al menos una posición y vincula un jugador o indica el dorsal.')
       return
     }
 
@@ -192,7 +231,6 @@ function PendingMatchObservations() {
       if (form.dorsal !== '' && observation.team_id === form.team_id && Number(observation.dorsal) === Number(form.dorsal)) return true
       return false
     })
-
     if (duplicateObservation) {
       setError('Ya existe una observación con ese jugador o ese dorsal en este partido.')
       return
@@ -227,15 +265,7 @@ function PendingMatchObservations() {
       }
     } else {
       setNotice(editingId ? 'Observación actualizada.' : 'Observación registrada.')
-      setForm(EMPTY_FORM)
-      setEditingId(null)
-      setProjectedPositionOpen(false)
-      setPerformanceOpen(false)
-      setPotentialOpen(false)
-      setLinkedPlayer(null)
-      setNewPlayerOpen(false)
-      setNewPlayerName('')
-      setSimilar([])
+      resetForm()
       await loadData()
     }
     setSaving(false)
@@ -254,12 +284,11 @@ function PendingMatchObservations() {
       projected_position: observation.projected_position || [],
       note: observation.note || '',
     })
-    setProjectedPositionOpen(Boolean(observation.projected_position?.length))
-    setPerformanceOpen(observation.performance_rating != null)
-    setPotentialOpen(observation.potential != null)
     setLinkedPlayer(observation.player_id ? { player_id: observation.player_id, canonical_name: observation.player_canonical_name || 'Jugador vinculado' } : null)
-    setNewPlayerOpen(false)
+    setManualOpen(!observation.player_id || observation.dorsal != null)
     setNewPlayerName('')
+    setForecastOpen(Boolean(observation.projected_level || observation.potential != null || observation.projected_position?.length))
+    setFuturePositionOpen(Boolean(observation.projected_position?.length))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -275,88 +304,150 @@ function PendingMatchObservations() {
     }
   }
 
-  if (loading) return <main className="page pending-match"><h1>Observaciones</h1><p>Cargando partido...</p></main>
-  if (!context) return <main className="page pending-match"><h1>Observaciones</h1><p>{error || 'No se encontró el partido.'}</p></main>
+  if (loading) return <section className="obs-page"><p className="obs-loading">Cargando partido…</p></section>
+  if (!context) return <section className="obs-page"><p className="obs-loading">{error || 'No se encontró el partido.'}</p></section>
   if (context.status !== 'pending') return null
 
   const teamOptions = [
     [context.home_team_id, context.home_team_display_name],
     [context.away_team_id, context.away_team_display_name],
   ]
-  const isPending = context.status === 'pending'
+  const currentTeamName = teamOptions.find(([id]) => id === form.team_id)?.[1]
 
   return (
-    <main className="page pending-match">
-      <header className="pending-header">
-        <div>
-          <p className="eyebrow">OBSERVACIONES · {context.status}</p>
-          <h1>{context.home_team_display_name} <span>vs</span> {context.away_team_display_name}</h1>
-          <p>{context.competition_name} · {context.match_date} · {context.season}</p>
-          {context.is_delayed && <p className="form-notice">Estás registrando un partido visto en diferido.</p>}
-        </div>
-        <Link to={`/match/${matchId}/pending`}>Volver al partido</Link>
-      </header>
+    <section className="obs-page">
+      <div className="obs-topbar">
+        <Link to={`/match/${matchId}/pending`} className="obs-back"><ArrowLeft size={16} /> Partido</Link>
+        <h1>{context.home_team_display_name} – {context.away_team_display_name}</h1>
+        <span>{context.competition_name} · {context.is_delayed ? 'En diferido' : ''} · {observations.length} {observations.length === 1 ? 'observación' : 'observaciones'}</span>
+      </div>
 
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {notice && <p className="form-notice">{notice}</p>}
+      {error && <p className="obs-error" role="alert">{error}</p>}
+      {notice && <p className="obs-notice" role="status">{notice}</p>}
 
-      <section className="pending-panel">
-          <div className="panel-heading"><div><p className="eyebrow">REGISTRO</p><h2>Nueva observación</h2></div><span>{observations.length} registradas</span></div>
-          <form onSubmit={saveObservation}>
-            <div className="form-grid">
-              <label>Equipo<select value={form.team_id} onChange={(event) => { setLinkedPlayer(null); setForm((current) => ({ ...current, team_id: event.target.value, player_id: '' })); setError(''); setNotice('') }}><option value="">Seleccionar equipo</option>{teamOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-              <label>Dorsal (o vincula un jugador)<input type="number" min="1" max="99" step="1" value={form.dorsal} onChange={(event) => updateForm('dorsal', event.target.value)} /></label>
-              <label>Proyección (opcional)<select value={form.projected_level} onChange={(event) => updateForm('projected_level', event.target.value)}><option value="">Sin indicar</option>{PROJECTED_LEVELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            </div>
-            {form.team_id && <div className="player-link">
-              {linkedPlayer ? (
-                <div className="player-linked"><span><strong>Jugador:</strong> {linkedPlayer.canonical_name}</span><button type="button" className="btn-secondary" onClick={unlinkPlayer}>Quitar vínculo</button></div>
-              ) : (
-                <>
-                  <p className="player-link-label">Sugeridos de este equipo</p>
-                  {loadingSuggested ? <p className="player-hint">Cargando sugeridos…</p>
-                    : suggested.length ? <div className="player-suggested-list">{suggested.map((player) => <button type="button" key={player.player_id} onClick={() => linkPlayer(player, { prefill: true })}><strong>{player.canonical_name}</strong><small>#{player.last_dorsal ?? '—'} · {player.positions?.join(', ') || 'sin posición'} · {player.observations_count} obs.</small></button>)}</div>
-                      : <p className="player-hint">No hay jugadores sugeridos para este equipo todavía.</p>}
-                  <button type="button" className="btn-secondary" onClick={() => { setNewPlayerOpen((open) => !open); setError('') }}>{newPlayerOpen ? 'Cancelar jugador nuevo' : '+ Jugador nuevo'}</button>
-                  {newPlayerOpen && <div className="player-new">
-                    <label>Nombre del jugador<input type="text" value={newPlayerName} onChange={(event) => setNewPlayerName(event.target.value)} placeholder="Nombre y apellidos" /></label>
-                    {loadingSimilar && <p className="player-hint">Buscando parecidos…</p>}
-                    {similar.length > 0 && <div className="player-similar"><p className="player-link-label">¿Es este?</p>{similar.map((player) => <button type="button" key={player.player_id} onClick={() => linkPlayer(player)}><strong>{player.canonical_name}</strong><small>vincular</small></button>)}</div>}
-                    <button type="button" className="btn-primary" onClick={createAndLink} disabled={creatingPlayer || newPlayerName.trim().length < 2}>{creatingPlayer ? 'Creando…' : `Crear y vincular «${newPlayerName.trim() || '…'}»`}</button>
-                  </div>}
-                  <p className="player-hint">O déjalo sin vincular e identifícalo solo con el dorsal.</p>
-                </>
+      <form className="obs-form" onSubmit={saveObservation}>
+        <div className="obs-field">
+          <div className="obs-field-head">
+            <span className="obs-label">JUGADOR{currentTeamName ? ` · ${currentTeamName.toUpperCase()}` : ''}</span>
+          </div>
+          <div className="obs-team-toggle">
+            {teamOptions.map(([id, name]) => (
+              <button key={id} type="button" className={form.team_id === id ? 'is-on' : ''} onClick={() => chooseTeam(id)}>{name}</button>
+            ))}
+          </div>
+
+          {form.team_id && (linkedPlayer ? (
+            <div className="player-linked"><span><strong>Jugador:</strong> {linkedPlayer.canonical_name}{form.dorsal ? ` · #${form.dorsal}` : ''}</span><button type="button" className="btn-secondary" onClick={unlinkPlayer}>Cambiar</button></div>
+          ) : (
+            <>
+              {loadingSuggested ? <p className="player-hint">Cargando sugeridos…</p>
+                : suggested.length ? <div className="player-grid">{suggested.map((player) => (
+                    <button type="button" key={player.player_id} onClick={() => linkPlayer(player, { prefill: true })}>
+                      <strong>{player.canonical_name}</strong>
+                      <small>#{player.last_dorsal ?? '—'} · {player.positions?.join(', ') || 'sin posición'}</small>
+                    </button>
+                  ))}</div>
+                : <p className="player-hint">No hay jugadores sugeridos para este equipo todavía.</p>}
+              <button type="button" className="obs-link-toggle" onClick={() => { setManualOpen((open) => !open); setError('') }}>{manualOpen ? 'Cerrar' : '+ Otro jugador o solo dorsal'}</button>
+              {manualOpen && (
+                <div className="player-new">
+                  <label className="obs-inline-field">Dorsal<input type="number" min="1" max="99" step="1" value={form.dorsal} onChange={(event) => updateForm('dorsal', event.target.value)} placeholder="Solo dorsal, sin jugador" /></label>
+                  <label className="obs-inline-field">Nombre del jugador<input type="text" value={newPlayerName} onChange={(event) => setNewPlayerName(event.target.value)} placeholder="Nombre y apellidos" /></label>
+                  {loadingSimilar && <p className="player-hint">Buscando parecidos…</p>}
+                  {similar.length > 0 && <div className="player-similar"><p className="player-link-label">¿Es este?</p>{similar.map((player) => <button type="button" key={player.player_id} onClick={() => linkPlayer(player)}><strong>{player.canonical_name}</strong><small>vincular</small></button>)}</div>}
+                  {newPlayerName.trim().length >= 2 && <button type="button" className="btn-primary" onClick={createAndLink} disabled={creatingPlayer}>{creatingPlayer ? 'Creando…' : `Crear y vincular «${newPlayerName.trim()}»`}</button>}
+                </div>
               )}
-            </div>}
-            <PositionPicker label="Posición observada" field="position_observed" values={form.position_observed} onToggle={togglePosition} />
-            <button className="btn-secondary" type="button" onClick={togglePerformance}>
-              {performanceOpen ? 'Quitar rendimiento' : '+ Añadir rendimiento'}
-            </button>
-            {performanceOpen && <label className="optional-slider">Rendimiento: {form.performance_rating || 5}/10<input type="range" min="1" max="10" step="1" value={form.performance_rating || 5} onChange={(event) => updateForm('performance_rating', event.target.value)} /></label>}
-            <button className="btn-secondary" type="button" onClick={togglePotential}>
-              {potentialOpen ? 'Quitar potencial' : '+ Añadir potencial'}
-            </button>
-            {potentialOpen && <label className="optional-slider">Potencial: {form.potential || 3}/5 ⭐<input type="range" min="1" max="5" step="1" value={form.potential || 3} onChange={(event) => updateForm('potential', event.target.value)} /></label>}
-            <button className="btn-secondary" type="button" onClick={() => setProjectedPositionOpen((current) => !current)}>
-              {projectedPositionOpen ? 'Ocultar posición proyectada' : '+ Añadir posición proyectada'}
-            </button>
-            {projectedPositionOpen && <PositionPicker label="Posición proyectada" field="projected_position" values={form.projected_position} onToggle={togglePosition} />}
-            <label>Nota libre<textarea rows="3" value={form.note} onChange={(event) => updateForm('note', event.target.value)} /></label>
-            <button className="btn-primary" type="submit" disabled={saving}>{saving ? 'Guardando...' : editingId ? 'Actualizar observación' : 'Registrar observación'}</button>
-            {editingId && <button className="btn-secondary" type="button" onClick={() => { setEditingId(null); setForm(EMPTY_FORM); setProjectedPositionOpen(false); setPerformanceOpen(false); setPotentialOpen(false); setLinkedPlayer(null); setNewPlayerOpen(false); setNewPlayerName('') }}>Cancelar edición</button>}
-          </form>
-      </section>
+            </>
+          ))}
+        </div>
 
-      <section className="pending-panel">
-        <div className="panel-heading"><div><p className="eyebrow">LISTADO</p><h2>Observaciones registradas</h2></div></div>
-        {observations.length === 0 ? <p>Aún no hay observaciones registradas.</p> : <div className="observation-list">{observations.map((observation) => <article className="observation-row" key={observation.observation_id}><div><strong>{observation.team_display_name} · #{observation.dorsal}</strong><p>{observation.player_canonical_name || 'Jugador sin identificar'} · {observation.position_observed?.join(', ') || 'Sin posición'}</p></div><div><span>{observation.performance_rating ?? '-'} / 10</span>{observation.potential != null && <span>{'⭐'.repeat(observation.potential)}</span>}{isPending && <><button type="button" onClick={() => editObservation(observation)}>Editar</button><button type="button" className="danger-button" onClick={() => deleteObservation(observation.observation_id)}>Borrar</button></>}</div></article>)}</div>}
-      </section>
-    </main>
+        <div className="obs-field">
+          <span className="obs-label">POSICIÓN HOY</span>
+          <div className="obs-chips">
+            {POSITION_CODES.map((code) => (
+              <button key={code} type="button" className={form.position_observed.includes(code) ? 'is-on' : ''} onClick={() => togglePosition('position_observed', code)}>{code}</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="obs-field">
+          <div className="obs-field-head">
+            <span className="obs-label">VALORACIÓN DEL PARTIDO</span>
+            <strong className="obs-rating-value">{form.performance_rating ? `${form.performance_rating}/10` : '—'}</strong>
+          </div>
+          <div className="obs-rating-row">
+            {RATINGS.map((n) => (
+              <button key={n} type="button" className={Number(form.performance_rating) === n ? 'is-on' : ''} onClick={() => updateForm('performance_rating', Number(form.performance_rating) === n ? '' : n)}>{n}</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="obs-forecast">
+          <button type="button" className="obs-forecast-head" onClick={() => setForecastOpen((open) => !open)}>
+            <span><strong>Pronóstico <em>(opcional)</em></strong><small>Para apostar por un jugador: hasta dónde llegará</small></span>
+            <span className="obs-forecast-sign">{forecastOpen ? '−' : '+'}</span>
+          </button>
+          {forecastOpen && (
+            <div className="obs-forecast-body">
+              <div className="obs-sub">
+                <span className="obs-sub-label">Llegará a</span>
+                <div className="obs-pills">
+                  {PROJECTED_LEVELS.map(([value, label]) => (
+                    <button key={value} type="button" className={form.projected_level === value ? 'is-on' : ''} onClick={() => updateForm('projected_level', form.projected_level === value ? '' : value)}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="obs-sub">
+                <span className="obs-sub-label">Potencial</span>
+                <div className="obs-stars">
+                  {STARS.map((n) => (
+                    <button key={n} type="button" aria-label={`Potencial ${n}`} className={Number(form.potential) >= n ? 'is-on' : ''} onClick={() => updateForm('potential', Number(form.potential) === n ? '' : n)}>
+                      <Star size={24} fill={Number(form.potential) >= n ? 'currentColor' : 'none'} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type="button" className="obs-link-toggle" onClick={() => setFuturePositionOpen((open) => !open)}>{futurePositionOpen ? 'Quitar posición futura' : '+ Posición en el futuro'}</button>
+              {futurePositionOpen && (
+                <div className="obs-chips">
+                  {POSITION_CODES.map((code) => (
+                    <button key={code} type="button" className={form.projected_position.includes(code) ? 'is-on' : ''} onClick={() => togglePosition('projected_position', code)}>{code}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <label className="obs-inline-field">NOTA (OPCIONAL)<textarea rows="2" value={form.note} onChange={(event) => updateForm('note', event.target.value)} placeholder="Lo que te ha llamado la atención" /></label>
+
+        <button className="obs-primary" type="submit" disabled={saving}>{saving ? 'Guardando…' : editingId ? 'Actualizar observación' : 'Guardar observación'}</button>
+        {editingId ? (
+          <button className="obs-secondary" type="button" onClick={resetForm}>Cancelar edición</button>
+        ) : (
+          <button className="obs-secondary" type="button" onClick={() => navigate(`/match/${matchId}/rate`)}>Terminar y subir partido</button>
+        )}
+      </form>
+
+      {observations.length > 0 && (
+        <div className="obs-list">
+          <span className="obs-label">OBSERVACIONES</span>
+          {observations.map((observation) => (
+            <article className="obs-list-row" key={observation.observation_id}>
+              <span className="obs-list-dorsal">{observation.dorsal ?? '—'}</span>
+              <span className="obs-list-text"><strong>{observation.player_canonical_name || 'Sin identificar'}</strong><small>{observation.position_observed?.join(', ') || 'Sin posición'}</small></span>
+              {observation.performance_rating != null && <span className="obs-list-rating">{observation.performance_rating}</span>}
+              <span className="obs-list-actions">
+                <button type="button" onClick={() => editObservation(observation)}>Editar</button>
+                <button type="button" className="obs-list-delete" onClick={() => deleteObservation(observation.observation_id)}>Borrar</button>
+              </span>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   )
-}
-
-function PositionPicker({ label, field, values, onToggle }) {
-  return <fieldset className="position-picker"><legend>{label}</legend><div>{POSITION_CODES.map((code) => <label key={code}><input type="checkbox" checked={values.includes(code)} onChange={() => onToggle(field, code)} />{code}</label>)}</div></fieldset>
 }
 
 export default PendingMatchObservations

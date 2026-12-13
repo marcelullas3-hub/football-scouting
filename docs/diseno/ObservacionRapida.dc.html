@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Opinball — Nueva observación</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter+Tight:wght@700;800&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FB;}
+a{color:#2048FF;}a:hover{color:#1739C9;}
+</style>
+</helmet>
+
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F8FB;font-family:'Inter',-apple-system,sans-serif;color:#171B25;display:flex;flex-direction:column;position:relative;overflow:hidden;">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:14px 18px;background:#FFFFFF;border-bottom:1px solid #E1E5EC;flex-shrink:0;">
+    <span style="width:26px;height:26px;border-radius:7px;background:#2048FF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;">O</span>
+    <span style="font-family:'Inter Tight',sans-serif;font-weight:800;font-size:16px;">opinball</span>
+  </div>
+
+  <div style="background:#FFFFFF;border-bottom:1px solid #E1E5EC;padding:10px 18px 12px;display:flex;flex-direction:column;gap:2px;flex-shrink:0;">
+    <a href="AnadirRapido.dc.html" style="display:flex;align-items:center;gap:4px;min-height:32px;width:max-content;text-decoration:none;color:#626B7B;font-weight:600;font-size:13px;">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      <span>Partido</span>
+    </a>
+    <span style="font-family:'Inter Tight',sans-serif;font-weight:800;font-size:19px;">RCD Espanyol – Getafe CF</span>
+    <span style="font-size:12.5px;color:#626B7B;">LaLiga · En el campo · 0 observaciones</span>
+  </div>
+
+  <div style="flex:1;min-height:0;overflow-y:auto;padding:14px 18px 110px;display:flex;flex-direction:column;gap:16px;">
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">JUGADOR · RCD ESPANYOL</span>
+        <a href="#cambiar-equipo" style="font-size:12.5px;font-weight:600;text-decoration:none;">Getafe</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:6px;">
+        <sc-for list="{{players}}" as="p" hint-placeholder-count="4">
+          <button type="button" onClick="{{p.pick}}" style="text-align:left;padding:8px 10px;border-radius:8px;border:1px solid {{p.border}};background:{{p.bg}};font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-height:48px;">
+            <span style="font-weight:700;font-size:13px;color:#171B25;">{{p.name}}</span>
+            <span style="font-size:11px;color:#626B7B;">{{p.meta}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <span style="font-size:12.5px;color:#2048FF;font-weight:600;">+ Otro jugador o solo dorsal</span>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">POSICIÓN HOY</span>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;">
+        <sc-for list="{{positions}}" as="x" hint-placeholder-count="10">
+          <button type="button" onClick="{{x.pick}}" style="min-width:44px;min-height:36px;padding:0 9px;border-radius:7px;border:1px solid {{x.border}};background:{{x.bg}};color:{{x.fg}};font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;">{{x.code}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">VALORACIÓN DEL PARTIDO</span>
+        <span style="font-family:'Inter Tight',sans-serif;font-weight:800;font-size:18px;color:#2048FF;">{{ratingText}}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(10, minmax(0, 1fr));gap:3px;">
+        <sc-for list="{{ratings}}" as="r" hint-placeholder-count="10">
+          <button type="button" onClick="{{r.pick}}" style="min-height:40px;border-radius:6px;border:1px solid {{r.border}};background:{{r.bg}};color:{{r.fg}};font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:0;">{{r.n}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;display:flex;flex-direction:column;">
+      <button type="button" onClick="{{toggleForecast}}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;min-height:52px;border:0;background:transparent;font:inherit;cursor:pointer;text-align:left;">
+        <span style="display:flex;flex-direction:column;gap:1px;">
+          <span style="font-weight:700;font-size:14px;color:#171B25;">Pronóstico <span style="font-weight:500;color:#626B7B;">(opcional)</span></span>
+          <span style="font-size:12px;color:#626B7B;">Para apostar por un jugador: hasta dónde llegará</span>
+        </span>
+        <span style="font-size:20px;font-weight:600;color:#2048FF;">{{forecastSign}}</span>
+      </button>
+      <sc-if value="{{forecastOpen}}" hint-placeholder-val="{{ false }}">
+        <div style="border-top:1px solid #EEF0F4;padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span style="font-size:12px;font-weight:600;color:#626B7B;">Llegará a</span>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              <sc-for list="{{levels}}" as="l" hint-placeholder-count="6">
+                <button type="button" onClick="{{l.pick}}" style="min-height:34px;padding:0 10px;border-radius:999px;border:1px solid {{l.border}};background:{{l.bg}};color:{{l.fg}};font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">{{l.name}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span style="font-size:12px;font-weight:600;color:#626B7B;">Potencial</span>
+            <div style="display:flex;gap:4px;">
+              <sc-for list="{{stars}}" as="s" hint-placeholder-count="5">
+                <button type="button" onClick="{{s.pick}}" aria-label="Potencial {{s.n}}" style="width:40px;height:40px;border:0;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="{{s.fill}}" stroke="#D99A00" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"></path></svg>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+          <span style="font-size:12px;color:#2048FF;font-weight:600;">+ Posición en el futuro</span>
+        </div>
+      </sc-if>
+    </div>
+
+    <label for="obs-note" style="display:flex;flex-direction:column;gap:6px;">
+      <span style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#626B7B;">NOTA (OPCIONAL)</span>
+      <textarea id="obs-note" rows="2" placeholder="Lo que te ha llamado la atención" style="border:1px solid #E1E5EC;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;color:#171B25;background:#FFFFFF;resize:none;"></textarea>
+    </label>
+
+    <a href="#guardar" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;background:#2048FF;color:#FFFFFF;text-decoration:none;font-weight:800;font-size:15.5px;">Guardar observación</a>
+    <a href="SubirPartido.dc.html" style="display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;border:1px solid #E1E5EC;background:#FFFFFF;color:#171B25;text-decoration:none;font-weight:700;font-size:15px;">Terminar y subir partido</a>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-top:1px solid #E1E5EC;padding:10px 4px 18px;display:flex;justify-content:space-around;">
+    <a href="Social.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"></path></svg>
+      <span>Social</span>
+    </a>
+    <a href="Pasaporte.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="12" cy="10" r="3.2"></circle><path d="M9 16h6"></path></svg>
+      <span>Pasaporte</span>
+    </a>
+    <a href="AnadirRapido.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#2048FF;font-size:10.5px;font-weight:700;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+      <span>Añadir</span>
+    </a>
+    <a href="TuInicio.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"></circle><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"></path></svg>
+      <span>Tú</span>
+    </a>
+    <a href="Calendario.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>
+      <span>Calendario</span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { player: 'Alejandro Santiago', pos: ['MD'], rating: 7, open: false, level: null, pot: 0 };
+  }
+  renderVals() {
+    const s = this.state;
+    const players = [
+      ['Alejandro Santiago', '#36 · MD, MI', ['MD']],
+      ['Roger Hinojo', '#21 · LI', ['LI']],
+      ['Jan Peries', '#33 · MVD', ['MVD']],
+      ['Marcos Fernández', '#18 · DC', ['DC']],
+    ];
+    const codes = ['LD', 'DFC', 'LI', 'MCD', 'MC', 'MCO', 'MD', 'MI', 'ED', 'EI', 'DC'];
+    const levels = ['Profesional', 'Segunda', 'Primera', 'Europa', 'Élite', 'Estrella'];
+    const togglePos = (c) => this.setState({ pos: s.pos.includes(c) ? s.pos.filter((x) => x !== c) : [...s.pos, c] });
+    return {
+      players: players.map(([name, meta, pos]) => {
+        const on = s.player === name;
+        return { name, meta, bg: on ? '#EDF1FF' : '#FFFFFF', border: on ? '#2048FF' : '#E1E5EC', pick: () => this.setState({ player: name, pos }) };
+      }),
+      positions: codes.map((code) => {
+        const on = s.pos.includes(code);
+        return { code, bg: on ? '#2048FF' : '#FFFFFF', fg: on ? '#FFFFFF' : '#171B25', border: on ? '#2048FF' : '#E1E5EC', pick: () => togglePos(code) };
+      }),
+      ratings: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+        const on = s.rating === n;
+        return { n, bg: on ? '#2048FF' : '#FFFFFF', fg: on ? '#FFFFFF' : '#171B25', border: on ? '#2048FF' : '#E1E5EC', pick: () => this.setState({ rating: n }) };
+      }),
+      ratingText: s.rating ? s.rating + '/10' : '—',
+      forecastOpen: s.open,
+      forecastSign: s.open ? '−' : '+',
+      toggleForecast: () => this.setState({ open: !s.open }),
+      levels: levels.map((name) => {
+        const on = s.level === name;
+        return { name, bg: on ? '#171B25' : '#FFFFFF', fg: on ? '#FFFFFF' : '#171B25', border: on ? '#171B25' : '#E1E5EC', pick: () => this.setState({ level: on ? null : name }) };
+      }),
+      stars: [1, 2, 3, 4, 5].map((n) => ({ n, fill: n <= s.pot ? '#FFC43D' : 'none', pick: () => this.setState({ pot: s.pot === n ? 0 : n }) })),
+    };
+  }
+}
+</script>
+</body>
+</html>

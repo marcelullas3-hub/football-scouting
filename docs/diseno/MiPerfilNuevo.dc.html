@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Opinball — Mi perfil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter+Tight:wght@700;800;900&amp;display=swap">
+<style>
+body{margin:0;background:#F7F8FB;}
+a{color:#2048FF;}a:hover{color:#1739C9;}
+</style>
+</helmet>
+
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F8FB;font-family:'Inter',-apple-system,sans-serif;color:#171B25;display:flex;flex-direction:column;position:relative;overflow:hidden;">
+  <div style="display:flex;align-items:center;gap:8px;padding:14px 18px;background:#FFFFFF;border-bottom:1px solid #E1E5EC;flex-shrink:0;">
+    <span style="width:26px;height:26px;border-radius:7px;background:#2048FF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;">O</span>
+    <span style="font-family:'Inter Tight',sans-serif;font-weight:800;font-size:16px;">opinball</span>
+  </div>
+  <div style="flex:1;min-height:0;overflow-y:auto;padding:12px 18px 110px;display:flex;flex-direction:column;gap:14px;">
+    <a href="TuInicio.dc.html" style="display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;text-decoration:none;min-height:32px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Tú</a>
+    <h1 style="margin:0;font-family:'Inter Tight',sans-serif;font-weight:800;font-size:28px;letter-spacing:-0.01em;">Mi perfil</h1>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#626B7B;">EQUIPOS FAVORITOS</span><a href="#anadir-equipo" style="font-size:13px;font-weight:700;text-decoration:none;">+ Añadir</a></div>
+      <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="display:grid;grid-template-columns:26px minmax(0, 1fr) auto;gap:10px;align-items:center;padding:12px 14px;">
+          <span style="width:24px;height:24px;border-radius:6px;background:#EEF2FF;color:#2048FF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">1</span>
+          <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-weight:700;font-size:14.5px;">RCD Espanyol</span><span style="font-size:12px;color:#626B7B;">Tu equipo · cuenta para Espanyol on tours y el calendario</span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8C94A3" stroke-width="2" stroke-linecap="round"><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+        </div>
+        <div style="display:grid;grid-template-columns:26px minmax(0, 1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid #EEF0F4;">
+          <span style="width:24px;height:24px;border-radius:6px;background:#EEF2FF;color:#2048FF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">2</span>
+          <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-weight:700;font-size:14.5px;">Manchester United</span><span style="font-size:12px;color:#626B7B;">Favorito</span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8C94A3" stroke-width="2" stroke-linecap="round"><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+        </div>
+        <div style="display:grid;grid-template-columns:26px minmax(0, 1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid #EEF0F4;">
+          <span style="width:24px;height:24px;border-radius:6px;background:#EEF2FF;color:#2048FF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">3</span>
+          <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-weight:700;font-size:14.5px;">CE Sabadell</span><span style="font-size:12px;color:#626B7B;">Favorito</span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8C94A3" stroke-width="2" stroke-linecap="round"><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+        </div>
+      </div>
+      <span style="font-size:12px;color:#626B7B;">Arrastra para cambiar el orden. El n.º 1 es el que sigues de visitante.</span>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#626B7B;">COMPETICIONES FAVORITAS</span><a href="#anadir-comp" style="font-size:13px;font-weight:700;text-decoration:none;">+ Añadir</a></div>
+      <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="display:grid;grid-template-columns:26px minmax(0, 1fr) auto;gap:10px;align-items:center;padding:12px 14px;">
+          <span style="width:24px;height:24px;border-radius:6px;background:#EEF2FF;color:#2048FF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">1</span>
+          <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-weight:700;font-size:14.5px;">LaLiga</span><span style="font-size:12px;color:#626B7B;">Aparece primero al añadir partido</span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8C94A3" stroke-width="2" stroke-linecap="round"><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+        </div>
+        <div style="display:grid;grid-template-columns:26px minmax(0, 1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid #EEF0F4;">
+          <span style="width:24px;height:24px;border-radius:6px;background:#EEF2FF;color:#2048FF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">2</span>
+          <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-weight:700;font-size:14.5px;">Champions League</span><span style="font-size:12px;color:#626B7B;">Favorita</span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8C94A3" stroke-width="2" stroke-linecap="round"><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+        </div>
+        <div style="display:grid;grid-template-columns:26px minmax(0, 1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid #EEF0F4;">
+          <span style="width:24px;height:24px;border-radius:6px;background:#EEF2FF;color:#2048FF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">3</span>
+          <span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-weight:700;font-size:14.5px;">LaLiga 2</span><span style="font-size:12px;color:#626B7B;">Favorita</span></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#8C94A3" stroke-width="2" stroke-linecap="round"><path d="M8 7h8M8 12h8M8 17h8"></path></svg>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <span style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#626B7B;">PREFERENCIAS</span>
+      <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+        <sc-for list="{{prefs}}" as="p" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:{{p.border}};">
+            <span style="display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;"><span style="font-weight:700;font-size:14.5px;">{{p.title}}</span><span style="font-size:12px;color:#626B7B;">{{p.sub}}</span></span>
+            <button type="button" role="switch" aria-checked="{{p.on}}" aria-label="{{p.title}}" onClick="{{p.toggle}}" style="width:46px;height:28px;border-radius:999px;border:0;background:{{p.track}};position:relative;cursor:pointer;flex-shrink:0;padding:0;">
+              <span style="position:absolute;top:3px;left:{{p.knob}};width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(23,27,37,0.25);"></span>
+            </button>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <span style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#626B7B;">DATOS</span>
+      <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;">
+          <span style="display:flex;flex-direction:column;gap:1px;flex:1;"><span style="font-weight:700;font-size:14.5px;">Enriquecimiento</span><span style="font-size:12px;color:#626B7B;">Cada mes completa marcadores, jugadores y calendario</span></span>
+          <span style="font-size:12px;font-weight:700;color:#157856;background:#E6F4EE;padding:3px 8px;border-radius:999px;">Mensual</span>
+        </div>
+        <a href="#exportar" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #EEF0F4;text-decoration:none;color:#171B25;">
+          <span style="display:flex;flex-direction:column;gap:1px;flex:1;"><span style="font-weight:700;font-size:14.5px;">Exportar mis datos</span><span style="font-size:12px;color:#626B7B;">Partidos y observaciones en CSV</span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8C94A3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </div>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E1E5EC;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;">
+        <span style="width:36px;height:36px;border-radius:50%;background:#2048FF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;">M</span>
+        <span style="display:flex;flex-direction:column;gap:1px;flex:1;"><span style="font-weight:700;font-size:14.5px;">Marcel</span><span style="font-size:12px;color:#626B7B;">Sesión iniciada · app instalada</span></span>
+      </div>
+      <a href="#salir" style="padding:13px 14px;border-top:1px solid #EEF0F4;text-decoration:none;color:#B42318;font-weight:700;font-size:14.5px;">Cerrar sesión</a>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-top:1px solid #E1E5EC;padding:10px 4px 18px;display:flex;justify-content:space-around;">
+    <a href="Social.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"></path></svg>
+      <span>Social</span>
+    </a>
+    <a href="Pasaporte.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="12" cy="10" r="3.2"></circle><path d="M9 16h6"></path></svg>
+      <span>Pasaporte</span>
+    </a>
+    <a href="AnadirRapido.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+      <span>Añadir</span>
+    </a>
+    <a href="TuInicio.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#2048FF;font-size:10.5px;font-weight:700;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"></circle><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"></path></svg>
+      <span>Tú</span>
+    </a>
+    <a href="Calendario.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:#626B7B;font-size:10.5px;font-weight:600;min-width:56px;">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>
+      <span>Calendario</span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { a: true, b: true, c: true }; }
+  renderVals() {
+    const items = [
+      ['a', 'Pronóstico solo a sub-23', 'Se abre solo con jugadores menores de 23'],
+      ['b', 'Partidos del Espanyol en el calendario', 'Los añade el enriquecimiento cada mes'],
+      ['c', 'Postal tras cada visita', 'Te propone añadir fotos al subir un partido en el campo'],
+    ];
+    return {
+      prefs: items.map(([k, title, sub], i) => {
+        const on = this.state[k];
+        return { title, sub, on: on ? 'true' : 'false', track: on ? '#2048FF' : '#C9D0DD', knob: on ? '21px' : '3px', border: i ? '1px solid #EEF0F4' : '0', toggle: () => this.setState({ [k]: !on }) };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

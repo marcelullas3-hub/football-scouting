@@ -1,110 +1,107 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, BarChart3, LoaderCircle, Trophy } from 'lucide-react'
+import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../shared/supabaseClient'
 import { backendErrorMessage } from '../../shared/backendErrorMessage'
-import { statLabel } from '../../shared/statLabels'
 import './MyStats.css'
 
-const SCOPES = [
-  { id: 'total', label: 'Total' },
-  { id: 'team', label: 'Equipos' },
-  { id: 'competition', label: 'Competiciones' },
-]
-
-function numericMetrics(row, { includeObservations = true } = {}) {
-  const context = { currentSeason: row.current_season, currentYear: row.current_year }
-  return Object.entries(row)
-    .filter(([key, value]) => !key.endsWith('_id') && (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))))
-    .filter(([key]) => !['scope', 'favorite_position', 'current_season', 'current_year'].includes(key))
-    .filter(([key]) => includeObservations || !key.startsWith('observations_'))
-    .map(([key, value]) => ({ key, label: statLabel(key, context), value: Number(value) }))
+function rows(data) {
+  return Array.isArray(data) ? data : data ? [data] : []
 }
 
-function rowName(row, scope, favoriteNames) {
-  const entityId = row.entity_id || (scope === 'team' ? row.team_id : row.competition_id)
-  const favoriteName = favoriteNames.get(entityId)
-  if (favoriteName) return favoriteName
-  if (scope === 'team') return row.team_display_name || row.team_name || row.canonical_name || 'Equipo'
-  if (scope === 'competition') return row.competition_name || row.canonical_name || 'Competición'
-  return 'Total'
+function number(value) {
+  return new Intl.NumberFormat('es-ES').format(Number(value || 0))
 }
 
-function rowsOrEmpty(data) {
-  if (Array.isArray(data)) return data
-  return data ? [data] : []
-}
-
-function formatValue(value) {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value)
+function average(value) {
+  if (value == null || value === '') return '—'
+  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(value))
 }
 
 export default function MyStats() {
-  const [rows, setRows] = useState([])
-  const [favoriteTeams, setFavoriteTeams] = useState([])
-  const [favoriteCompetitions, setFavoriteCompetitions] = useState([])
-  const [scope, setScope] = useState('total')
+  const [allRows, setAllRows] = useState([])
+  const [period, setPeriod] = useState('season')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    async function loadStats() {
-      const [statsResult, teamsResult, competitionsResult] = await Promise.all([
-        supabase.rpc('get_my_stats'),
-        supabase.rpc('get_my_favorite_teams'),
-        supabase.rpc('get_my_favorite_competitions'),
-      ])
+    async function load() {
+      const { data, error: requestError } = await supabase.rpc('get_my_stats')
       if (!active) return
-      const requestError = statsResult.error || teamsResult.error || competitionsResult.error
       if (requestError) setError(backendErrorMessage(requestError))
-      else {
-        setRows(rowsOrEmpty(statsResult.data))
-        setFavoriteTeams(rowsOrEmpty(teamsResult.data))
-        setFavoriteCompetitions(rowsOrEmpty(competitionsResult.data))
-      }
+      else setAllRows(rows(data))
       setLoading(false)
     }
-    loadStats()
+    load()
     return () => { active = false }
   }, [])
 
-  const scopedRows = useMemo(() => rows.filter((row) => row.scope === scope), [rows, scope])
-  const totalRow = rows.find((row) => row.scope === 'total')
-  const isTotal = scope === 'total'
-  const favoriteItems = scope === 'team' ? favoriteTeams : favoriteCompetitions
-  const favoriteIdField = scope === 'team' ? 'team_id' : 'competition_id'
-  const favoriteNameById = useMemo(() => new Map(favoriteItems.map((item) => [item[favoriteIdField], item.display_name || item.canonical_name || ''])), [favoriteItems, favoriteIdField])
-  const breakdownRows = useMemo(() => {
-    if (scope === 'team' || scope === 'competition') {
-      return favoriteItems.map((favorite) => ({
-        ...favorite,
-        ...scopedRows.find((row) => (row.entity_id || row[favoriteIdField]) === favorite[favoriteIdField]),
-      }))
-    }
-    return scopedRows
-  }, [scope, favoriteItems, scopedRows, favoriteIdField])
+  const totalRow = useMemo(() => allRows.find((row) => row.scope === 'total') || {}, [allRows])
+  const teamRows = useMemo(() => allRows.filter((row) => row.scope === 'team').sort((a, b) => Number(a.favorite_position ?? 99) - Number(b.favorite_position ?? 99)), [allRows])
+  const competitionRows = useMemo(() => allRows.filter((row) => row.scope === 'competition').sort((a, b) => Number(a.favorite_position ?? 99) - Number(b.favorite_position ?? 99)), [allRows])
+
+  const key = period
+  const seasonLabel = totalRow.current_season || '2026/27'
+  const tabs = [
+    { id: 'season', name: seasonLabel },
+    { id: 'year', name: 'Este año' },
+    { id: 'total', name: 'Total' },
+  ]
+  const unrated = Number(totalRow[`matches_unrated_${key}`] || 0)
+  const tiles = [
+    { label: 'Partidos', value: number(totalRow[`matches_${key}`]), note: period === 'season' ? seasonLabel : period === 'year' ? `Este año (${totalRow.current_year || ''})` : 'Total', primary: false },
+    { label: 'En el campo', value: number(totalRow[`in_person_${key}`]), note: 'Sellos en tu pasaporte', primary: false },
+    { label: 'Valoración media', value: average(totalRow[`avg_rating_${key}`]), note: 'Solo partidos valorados', primary: true },
+    { label: 'Observaciones', value: number(totalRow[`observations_${key}`]), note: unrated ? `${unrated} ${unrated === 1 ? 'partido' : 'partidos'} sin valorar` : 'Todos valorados', primary: false },
+  ]
+
+  function breakdownRow(row, index) {
+    return (
+      <div className="stats-row" key={row.entity_id || index}>
+        <span className="stats-row-pos">{index + 1}</span>
+        <span className="stats-row-text"><strong>{row.display_name || '—'}</strong><small>{number(row[`in_person_${key}`])} en el campo</small></span>
+        <span className="stats-row-n">{number(row[`matches_${key}`])}</span>
+      </div>
+    )
+  }
 
   return (
     <section className="my-stats">
-      <Link className="stats-back-link" to="/me"><ArrowLeft size={17} /> Tú</Link>
-      <header className="stats-heading"><p className="stats-eyebrow">EL JUEGO EN DATOS</p><h1>Mis estadísticas</h1><p>Una lectura de tus partidos y observaciones.</p></header>
+      <Link className="stats-back" to="/me"><ArrowLeft size={16} /> Tú</Link>
+      <h1>Mis estadísticas</h1>
 
-      <section className="featured-player" aria-label="Jugador más destacado">
-        <span className="featured-player-icon"><Trophy size={19} /></span>
-        <div><p>JUGADOR MÁS DESTACADO</p><strong>Próximamente</strong></div>
-      </section>
-
-      <div className="stats-tabs" role="tablist" aria-label="Ámbito de estadísticas">
-        {SCOPES.map((item) => <button key={item.id} type="button" role="tab" aria-selected={scope === item.id} className={scope === item.id ? 'is-selected' : ''} onClick={() => setScope(item.id)}>{item.label}</button>)}
+      <div className="stats-tabs" role="tablist" aria-label="Periodo">
+        {tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={period === tab.id} className={period === tab.id ? 'is-active' : ''} onClick={() => setPeriod(tab.id)}>{tab.name}</button>)}
       </div>
 
       {error && <p className="stats-error" role="alert">{error}</p>}
-      {loading ? <div className="stats-loading"><LoaderCircle className="stats-spinner" size={20} /> Cargando estadísticas…</div> : (
-        <section className="stats-results" aria-live="polite">
-          <div className="stats-results-heading"><div><p className="stats-eyebrow">{isTotal ? 'VISTA GENERAL' : scope === 'team' ? 'DESGLOSE POR EQUIPO' : 'DESGLOSE POR COMPETICIÓN'}</p><h2>{SCOPES.find((item) => item.id === scope)?.label}</h2></div><BarChart3 size={20} /></div>
-          {isTotal ? (scopedRows.length === 0 ? <p className="stats-empty">Aún no hay datos para este ámbito.</p> : <div className="stats-metric-grid">{numericMetrics(totalRow || scopedRows[0]).map(({ key, label, value }) => <article className="stats-metric" key={key}><span>{label}</span><strong>{formatValue(value)}</strong></article>)}</div>) : breakdownRows.length === 0 ? <p className="stats-empty">Añade favoritos en tu perfil para ver estadísticas por {scope === 'team' ? 'equipo' : 'competición'}.</p> : <div className="stats-breakdown">{breakdownRows.map((row, index) => { const metrics = numericMetrics(row, { includeObservations: scope !== 'team' }); return <article className="stats-breakdown-row" key={row[favoriteIdField] || row.team_id || row.competition_id || index}><h3>{rowName(row, scope, favoriteNameById)}</h3>{metrics.length ? <dl>{metrics.map(({ key, label, value }) => <div key={key}><dt>{label}</dt><dd>{formatValue(value)}</dd></div>)}</dl> : <p className="stats-row-empty">Sin estadísticas todavía.</p>}</article> })}</div>}
-        </section>
+      {loading ? (
+        <div className="stats-loading"><LoaderCircle size={20} className="stats-spinner" /> Cargando estadísticas…</div>
+      ) : (
+        <>
+          <div className="stats-tiles">
+            {tiles.map((tile) => (
+              <article className="stats-tile" key={tile.label}>
+                <span>{tile.label}</span>
+                <strong className={tile.primary ? 'is-primary' : ''}>{tile.value}</strong>
+                <small>{tile.note}</small>
+              </article>
+            ))}
+          </div>
+
+          <section className="stats-breakdown">
+            <span className="stats-eyebrow">TUS EQUIPOS</span>
+            <div className="stats-rows">{teamRows.length ? teamRows.map(breakdownRow) : <p className="stats-empty">Añade equipos favoritos en Mi perfil.</p>}</div>
+          </section>
+
+          <section className="stats-breakdown">
+            <span className="stats-eyebrow">TUS COMPETICIONES</span>
+            <div className="stats-rows">{competitionRows.length ? competitionRows.map(breakdownRow) : <p className="stats-empty">Añade competiciones favoritas en Mi perfil.</p>}</div>
+          </section>
+
+          <p className="stats-footnote">La temporada va del 10 de agosto al 9 de agosto. Los torneos de verano cuentan en la temporada que acaba.</p>
+        </>
       )}
     </section>
   )
